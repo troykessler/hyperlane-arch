@@ -1,27 +1,25 @@
 use arch_program::entrypoint;
 use arch_program::{
   account::AccountInfo,
-  bitcoin::{self, absolute::LockTime, transaction::Version, Transaction},
   entrypoint::{ProgramResult},
-  helper::add_state_transition,
-  input_to_sign::InputToSign,
   msg,
-  program::{next_account_info, set_transaction_to_sign},
+  program::{next_account_info},
   program_error::ProgramError,
   pubkey::Pubkey,
 };
 use crate::types::message::{Bytes32};
+use crate::utils::utils::{handle_bitcoin_transaction};
 use borsh::{BorshDeserialize, BorshSerialize};
 
 /// Counter program state stored in accounts
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq)]
 pub struct MailboxAccount {
-  local_domain: u32,
-  nonce: u32,
+  pub local_domain: u32,
+  pub nonce: u32,
 
-  default_ism: Option<Pubkey>,
-  default_hook: Option<Pubkey>,
-  required_hook: Option<Pubkey>,
+  pub default_ism: Option<Pubkey>,
+  pub default_hook: Option<Pubkey>,
+  pub required_hook: Option<Pubkey>,
 
   // TODO: 
   // processed_messages: KeyValueStore<Bytes32, ()>,
@@ -320,50 +318,6 @@ fn set_required_hook(
 
   // Handle Bitcoin transaction
   handle_bitcoin_transaction(mailbox_account, tx_hex)?;
-
-  Ok(())
-}
-
-/// Handle Bitcoin transaction for state changes
-fn handle_bitcoin_transaction(
-  account: &AccountInfo,
-  tx_hex: &[u8],
-) -> Result<(), ProgramError> {
-  if tx_hex.is_empty() {
-    return Err(MailboxError::InsufficientFees.into());
-  }
-
-  // Deserialize the fee transaction
-  let fees_tx: Transaction = bitcoin::consensus::deserialize(tx_hex)
-    .map_err(|_| MailboxError::InsufficientFees)?;
-
-  msg!("Processing Bitcoin transaction with {} inputs", fees_tx.input.len());
-
-  // Create state transition transaction
-  let mut tx = Transaction {
-    version: Version::TWO,
-    lock_time: LockTime::ZERO,
-    input: vec![],
-    output: vec![],
-  };
-
-  // Add state transition for our account
-  let result = add_state_transition(&mut tx, account);
-  if !result.is_ok() {
-    msg!("Add state transition failed");
-    return Err(MailboxError::InvalidAccount.into());
-  }
-  
-  // Add fee input
-  if !fees_tx.input.is_empty() {
-    tx.input.push(fees_tx.input[0].clone());
-  }
-
-  msg!("Submitting transaction for signing");
-  set_transaction_to_sign(&[account.clone()], &tx, &[InputToSign {
-    index: 0,
-    signer: account.key.clone(),
-  }])?;
 
   Ok(())
 }
