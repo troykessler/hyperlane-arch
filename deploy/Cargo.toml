@@ -1,0 +1,20 @@
+[package]
+name = "hyperlane_arch_deploy"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+arch_sdk = "0.5.11"
+arch_program = "0.5.11"
+
+bitcoincore-rpc = "0.18.0"
+hex = "0.4.3"
+borsh = { version = "1.4.0", features = ["derive"] }
+bitcoin = { version = "0.32.3", features = ["serde", "rand"] }
+log = "0.4"
+
+[dev-dependencies]
+serial_test = "3.1.1"
+
+[lib]
+path = "src/main.rs"

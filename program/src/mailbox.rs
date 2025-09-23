@@ -7,57 +7,30 @@ use arch_program::{
   program_error::ProgramError,
   pubkey::Pubkey,
 };
-use crate::types::message::{Bytes32};
 use crate::utils::utils::{handle_bitcoin_transaction};
 use borsh::{BorshDeserialize, BorshSerialize};
 
-/// Counter program state stored in accounts
+/// Mailbox program state stored in accounts
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq)]
 pub struct MailboxAccount {
   pub local_domain: u32,
-  pub nonce: u32,
-
-  pub default_ism: Option<Pubkey>,
-  pub default_hook: Option<Pubkey>,
-  pub required_hook: Option<Pubkey>,
-
-  // TODO: 
-  // processed_messages: KeyValueStore<Bytes32, ()>,
-
-  // latest dispatched message, used for auth in hooks
-  latest_dispatched_message: Bytes32,
-
-  // sequence for process, used for better indexing
-  process_sequence: u32,
 }
 
 impl MailboxAccount {
-  pub const SIZE: usize = 8 + 8 + 32 + 32 + 32 + 32 + 8; // u32 + u32 + pubkey + pubkey + pubkey + bytes32 + u32
+  pub const SIZE: usize = 8;
   
   pub fn new(local_domain: u32) -> Self {
     Self {
       local_domain,
-      nonce: 0,
-      default_ism: None,
-      default_hook: None,
-      required_hook: None,
-      latest_dispatched_message: Bytes32::zero(),
-      process_sequence: 0,
     }
   }
 }
 
-/// Instructions that can be performed on the counter
+/// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MailboxInstruction {
   /// Initializes the program.
   Initialize(Initialize),
-  /// Sets the default ISM.
-  SetDefaultIsm(Pubkey),
-  /// Sets the default Hook.
-  SetDefaultHook(Pubkey),
-  /// Sets the required Hook.
-  SetRequiredHook(Pubkey),
 }
 
 /// Instruction data for the Initialize instruction.
@@ -67,7 +40,7 @@ pub struct Initialize {
   pub local_domain: u32,
 }
 
-/// Parameters for counter operations that require Bitcoin transactions
+/// Parameters for Mailbox operations that require Bitcoin transactions
 #[derive(BorshSerialize, BorshDeserialize, Debug)]
 pub struct MailboxParams {
   /// The instruction to execute
@@ -76,14 +49,14 @@ pub struct MailboxParams {
   pub tx_hex: Vec<u8>,
 }
 
-/// Custom errors for the counter program
+/// Custom errors for the Mailbox program
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MailboxError {
   /// Only the authority can perform this operation
   UnauthorizedAccess,
   /// Invalid instruction data
   InvalidInstruction,
-  /// Counter account not initialized
+  /// Mailbox account not initialized
   UninitializedAccount,
   /// Invalid account provided
   InvalidAccount,
@@ -119,9 +92,6 @@ pub fn process_instruction(
   match params.instruction {
     MailboxInstruction::Initialize(init) => 
       initialize(program_id, accounts, init, &params.tx_hex),
-    MailboxInstruction::SetDefaultIsm(ism) => set_default_ism(program_id, accounts, ism, &params.tx_hex),
-    MailboxInstruction::SetDefaultHook(hook) => set_default_hook(program_id, accounts, hook, &params.tx_hex),
-    MailboxInstruction::SetRequiredHook(hook) => set_required_hook(program_id, accounts, hook, &params.tx_hex),
   }
 }
 
@@ -158,7 +128,7 @@ fn initialize(
     }
   }
 
-  // Initialize counter account
+  // Initialize Mailbox account
   let mailbox_data = MailboxAccount::new(init.local_domain);
   
   // Ensure account has enough space
@@ -174,147 +144,6 @@ fn initialize(
     .copy_from_slice(&serialized_data);
 
   msg!("Mailbox initialized with local domain: {}", mailbox_data.local_domain);
-
-  // Handle Bitcoin transaction
-  handle_bitcoin_transaction(mailbox_account, tx_hex)?;
-
-  Ok(())
-}
-
-/// Sets the default ISM.
-///
-/// Accounts:
-/// 0. `[writeable]` - The Mailbox account.
-/// 1. `[signer]` - The owner of the Mailbox.
-fn set_default_ism(
-  _program_id: &Pubkey,
-  accounts: &[AccountInfo],
-  ism: Pubkey,
-  tx_hex: &[u8],
-) -> ProgramResult {
-  let account_iter = &mut accounts.iter();
-
-  // Account 0: The mailbox account.
-  let mailbox_account = next_account_info(account_iter)?;
-
-  // Verify account permissions
-  if !mailbox_account.is_writable {
-    return Err(MailboxError::InvalidAccount.into());
-  }
-
-  if !mailbox_account.is_signer {
-    return Err(MailboxError::UnauthorizedAccess.into());
-  }
-
-  // Load and validate counter data
-  let mut mailbox_data = MailboxAccount::try_from_slice(&mailbox_account.data.borrow())
-    .map_err(|_| MailboxError::UninitializedAccount)?;
-
-  // Update default ism
-  mailbox_data.default_ism = Some(ism);
-
-  // Serialize and store data
-  let serialized_data = borsh::to_vec(&mailbox_data)
-    .map_err(|_| ProgramError::InvalidAccountData)?;
-  
-  mailbox_account.data.borrow_mut()[..serialized_data.len()]
-    .copy_from_slice(&serialized_data);
-
-  msg!("Set default ISM on Mailbox");
-
-  // Handle Bitcoin transaction
-  handle_bitcoin_transaction(mailbox_account, tx_hex)?;
-
-  Ok(())
-}
-
-/// Sets the default Hook.
-///
-/// Accounts:
-/// 0. `[writeable]` - The Mailbox account.
-/// 1. `[signer]` - The owner of the Mailbox.
-fn set_default_hook(
-  _program_id: &Pubkey,
-  accounts: &[AccountInfo],
-  hook: Pubkey,
-  tx_hex: &[u8],
-) -> ProgramResult {
-  let account_iter = &mut accounts.iter();
-
-  // Account 0: The mailbox account.
-  let mailbox_account = next_account_info(account_iter)?;
-
-  // Verify account permissions
-  if !mailbox_account.is_writable {
-    return Err(MailboxError::InvalidAccount.into());
-  }
-
-  if !mailbox_account.is_signer {
-    return Err(MailboxError::UnauthorizedAccess.into());
-  }
-
-  // Load and validate counter data
-  let mut mailbox_data = MailboxAccount::try_from_slice(&mailbox_account.data.borrow())
-    .map_err(|_| MailboxError::UninitializedAccount)?;
-
-  // Update default hook
-  mailbox_data.default_hook = Some(hook);
-
-  // Serialize and store data
-  let serialized_data = borsh::to_vec(&mailbox_data)
-    .map_err(|_| ProgramError::InvalidAccountData)?;
-  
-  mailbox_account.data.borrow_mut()[..serialized_data.len()]
-    .copy_from_slice(&serialized_data);
-
-  msg!("Set default Hook on Mailbox");
-
-  // Handle Bitcoin transaction
-  handle_bitcoin_transaction(mailbox_account, tx_hex)?;
-
-  Ok(())
-}
-
-/// Sets the required hook.
-///
-/// Accounts:
-/// 0. `[writeable]` - The Mailbox account.
-/// 1. `[signer]` - The owner of the Mailbox.
-fn set_required_hook(
-  _program_id: &Pubkey,
-  accounts: &[AccountInfo],
-  hook: Pubkey,
-  tx_hex: &[u8],
-) -> ProgramResult {
-  let account_iter = &mut accounts.iter();
-
-  // Account 0: The mailbox account.
-  let mailbox_account = next_account_info(account_iter)?;
-
-  // Verify account permissions
-  if !mailbox_account.is_writable {
-    return Err(MailboxError::InvalidAccount.into());
-  }
-
-  if !mailbox_account.is_signer {
-    return Err(MailboxError::UnauthorizedAccess.into());
-  }
-
-  // Load and validate counter data
-  let mut mailbox_data = MailboxAccount::try_from_slice(&mailbox_account.data.borrow())
-    .map_err(|_| MailboxError::UninitializedAccount)?;
-
-  // Update required hook
-  mailbox_data.required_hook = Some(hook);
-
-  // Serialize and store data
-  let serialized_data = borsh::to_vec(&mailbox_data)
-    .map_err(|_| ProgramError::InvalidAccountData)?;
-  
-  mailbox_account.data.borrow_mut()[..serialized_data.len()]
-    .copy_from_slice(&serialized_data);
-
-  msg!("Set default ISM on Mailbox");
 
   // Handle Bitcoin transaction
   handle_bitcoin_transaction(mailbox_account, tx_hex)?;

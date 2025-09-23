@@ -1,1 +1,9 @@
 program/target
+
+client/node_modules
+client/dist
+
+deploy/target
+deploy/.program.json
+
+.idea
