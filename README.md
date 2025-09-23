@@ -59,3 +59,15 @@ yarn install
 yarn build
 yarn node dist/index.js
 ```
+
+Stop local network
+
+```bash
+arch-cli orchestrate stop
+```
+
+Reset local network
+
+```bash
+arch-cli orchestrate reset
+```
