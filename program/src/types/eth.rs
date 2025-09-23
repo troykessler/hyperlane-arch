@@ -1,14 +1,18 @@
 use crate::types::message::{Bytes32};
-use arch_program::hashing_functions::{Hash,keccak256};
+use arch_program::hashing_functions::{Hash,HASH_BYTES,keccak256};
 use borsh::{BorshDeserialize, BorshSerialize};
 
 #[derive(BorshDeserialize, BorshSerialize, Debug, Clone, PartialEq, Eq, Copy, Hash, PartialOrd, Ord)]
-pub struct EthAddress([u8; 20]);
+pub struct EthAddress([u8; Self::LENGTH]);
+
+impl EthAddress {
+  pub const LENGTH: usize = 20;
+}
 
 impl From<Hash> for EthAddress {
   fn from(value: Hash) -> Self {
     let bytes = value.to_bytes();
-    EthAddress(bytes[12..32].try_into().unwrap())
+    EthAddress(bytes[HASH_BYTES-Self::LENGTH..HASH_BYTES].try_into().unwrap())
   }
 }
 
