@@ -16,7 +16,8 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "@saturnbtcio/arch-sdk": "^0.0.18"
+    "@saturnbtcio/arch-sdk": "^0.0.18",
+    "borsh": "^2.0.0"
   },
   "scripts": {
     "build": "rm -rf ./dist && tsc"
