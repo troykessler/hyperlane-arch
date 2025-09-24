@@ -3,17 +3,17 @@ use arch_program::{
     entrypoint::{ProgramResult},
     msg,
     program::{next_account_info},
-    program_error::ProgramError,
+    program::invoke_signed,
+    system_instruction,
     pubkey::Pubkey,
 };
-use crate::utils::utils::{handle_bitcoin_transaction};
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::mailbox::error::MailboxError;
 use crate::mailbox::state::mailbox::MailboxAccount;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct Initialize {
+pub struct ReqInitialize {
     /// The local domain of the Mailbox.
     pub local_domain: u32,
 }
@@ -21,55 +21,59 @@ pub struct Initialize {
 /// Initializes the Mailbox.
 ///
 /// Accounts:
-/// 0. `[writable]` The Mailbox account.
+/// 0. The mailbox account.
+/// 1. The signer and owner account.
+/// 2. The system program account.
 pub fn initialize(
-    _program_id: &Pubkey,
+    program_id: &Pubkey,
     accounts: &[AccountInfo],
-    init: Initialize,
-    tx_hex: &[u8],
+    init: ReqInitialize,
+    _tx_hex: &[u8],
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
-    // Account 0: The mailbox account.
     let mailbox_account = next_account_info(account_iter)?;
+    let signer_account = next_account_info(account_iter)?;
+    let system_program = next_account_info(account_iter)?;
 
     // Verify account permissions
-    if !mailbox_account.is_writable {
+    if !signer_account.is_writable {
         return Err(MailboxError::InvalidAccount.into());
     }
 
-    if !mailbox_account.is_signer {
+    if !signer_account.is_signer {
         return Err(MailboxError::UnauthorizedAccess.into());
     }
 
-    // Check if account is already initialized
-    if mailbox_account.data.borrow().len() >= MailboxAccount::SIZE {
-        let existing_data = MailboxAccount::try_from_slice(&mailbox_account.data.borrow());
-        if existing_data.is_ok() {
-            msg!("Mailbox account already initialized");
-            return Err(MailboxError::InvalidAccount.into());
-        }
-    }
+    let (mailbox_pda, mailbox_bump) =
+        Pubkey::find_program_address(&[MailboxAccount::SEED_PREFIX.as_bytes()], program_id);
 
-    // Initialize Mailbox account
-    let mailbox_data = MailboxAccount::new(init.local_domain);
+    assert!(mailbox_account.key.eq(&mailbox_pda));
 
-    // Ensure account has enough space
-    if mailbox_account.data.borrow().len() < MailboxAccount::SIZE {
-        mailbox_account.realloc(MailboxAccount::SIZE, true)?;
-    }
+    invoke_signed(
+        &system_instruction::create_account(
+            signer_account.key,
+            mailbox_account.key,
+            0,
+            MailboxAccount::SIZE as u64,
+            program_id,
+        ),
+        &[
+            signer_account.clone(),
+            signer_account.clone(),
+            system_program.clone()
+        ],
+        &[&[
+            MailboxAccount::SEED_PREFIX.as_bytes(),
+            signer_account.key.as_ref(),
+            &[mailbox_bump],
+        ]],
+    )?;
 
-    // Serialize and store data
-    let serialized_data = borsh::to_vec(&mailbox_data)
-        .map_err(|_| ProgramError::InvalidAccountData)?;
-
-    mailbox_account.data.borrow_mut()[..serialized_data.len()]
-        .copy_from_slice(&serialized_data);
+    let mailbox_data = &mut MailboxAccount::try_from_slice(&mailbox_account.data.borrow())?;
+    mailbox_data.local_domain = init.local_domain;
+    mailbox_data.serialize(&mut &mut mailbox_account.data.borrow_mut()[..])?;
 
     msg!("Mailbox initialized with local domain: {}", mailbox_data.local_domain);
-
-    // Handle Bitcoin transaction
-    handle_bitcoin_transaction(mailbox_account, tx_hex)?;
-
     Ok(())
 }

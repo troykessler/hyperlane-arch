@@ -5,13 +5,13 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::instructions::initialize::{Initialize, initialize};
+use crate::mailbox::instructions::initialize::{ReqInitialize, initialize};
 
 /// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MailboxInstruction {
     /// Initializes the program.
-    Initialize(Initialize),
+    Initialize(ReqInitialize),
 }
 
 /// Parameters for Mailbox operations that require Bitcoin transactions
