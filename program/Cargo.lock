@@ -19,9 +19,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "arch_program"
-version = "0.5.11"
+version = "0.5.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "365e8b10dfd87fe2ff8693bf581e323b81a1cd3f3a35fd84b7f31966b6509be5"
+checksum = "8a9243ac5a2f41986c47f75be4b5adace60710880acc96203e1c757066e9b15a"
 dependencies = [
  "bincode",
  "bitcode",

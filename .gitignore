@@ -1,4 +1,6 @@
 program/target
+tests/target
+tests/.program.json
 
 client/node_modules
 client/dist
