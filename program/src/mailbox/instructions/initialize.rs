@@ -27,8 +27,7 @@ pub struct ReqInitialize {
 pub fn initialize(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    init: ReqInitialize,
-    _tx_hex: &[u8],
+    data: ReqInitialize,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
@@ -71,7 +70,7 @@ pub fn initialize(
     )?;
 
     let mailbox_data = &mut MailboxAccount::try_from_slice(&mailbox_account.data.borrow())?;
-    mailbox_data.local_domain = init.local_domain;
+    mailbox_data.local_domain = data.local_domain;
     mailbox_data.serialize(&mut &mut mailbox_account.data.borrow_mut()[..])?;
 
     msg!("Mailbox initialized with local domain: {}", mailbox_data.local_domain);
