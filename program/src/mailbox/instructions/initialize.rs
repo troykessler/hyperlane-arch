@@ -6,6 +6,7 @@ use arch_program::{
     program::invoke_signed,
     system_instruction,
     pubkey::Pubkey,
+    rent::minimum_rent,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::mailbox::error::MailboxError;
@@ -49,28 +50,28 @@ pub fn initialize(
 
     assert!(mailbox_account.key.eq(&mailbox_pda));
 
+    let mailbox_data = MailboxAccount::new(data.local_domain, mailbox_bump);
+    let data_size = borsh::to_vec(&mailbox_data)?.len();
+
     invoke_signed(
         &system_instruction::create_account(
             signer_account.key,
             mailbox_account.key,
-            0,
-            MailboxAccount::SIZE as u64,
+            minimum_rent(data_size),
+            data_size as u64,
             program_id,
         ),
         &[
             signer_account.clone(),
-            signer_account.clone(),
-            system_program.clone()
+            mailbox_account.clone(),
+            system_program.clone(),
         ],
         &[&[
             MailboxAccount::SEED_PREFIX.as_bytes(),
-            signer_account.key.as_ref(),
             &[mailbox_bump],
         ]],
     )?;
 
-    let mailbox_data = &mut MailboxAccount::try_from_slice(&mailbox_account.data.borrow())?;
-    mailbox_data.local_domain = data.local_domain;
     mailbox_data.serialize(&mut &mut mailbox_account.data.borrow_mut()[..])?;
 
     msg!("Mailbox initialized with local domain: {}", mailbox_data.local_domain);

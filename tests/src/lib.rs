@@ -2,17 +2,34 @@
 #[cfg(test)]
 mod tests {
     use arch_program::bpf_loader::LoaderState;
-    use arch_program::pubkey::Pubkey;
 
     use arch_sdk::{build_and_sign_transaction, generate_new_keypair, with_secret_key_file, ArchRpcClient, Config, ProgramDeployer, Status};
     use serial_test::serial;
 
     use std::fs;
     use arch_program::account::AccountMeta;
+    use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
+    use borsh::{BorshDeserialize, BorshSerialize};
 
-    use hyperlane_arch::mailbox::processor::MailboxInstruction;
-    use hyperlane_arch::mailbox::instructions::initialize::ReqInitialize;
+    #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq)]
+    pub struct MailboxAccount {
+        pub local_domain: u32,
+
+        pub default_ism: Option<Pubkey>,
+
+        pub bump: u8,
+    }
+
+    #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
+    pub enum MailboxInstruction {
+        Initialize {
+            local_domain: u32,
+        },
+        SetDefaultIsm {
+            default_ism: Pubkey
+        },
+    }
 
     #[serial]
     #[test]
@@ -55,9 +72,14 @@ mod tests {
 
         // --- INITIALIZE ---
 
-        let mailbox_pubkey = Pubkey::find_program_address(&[b"mailbox"], &program_pubkey).0;
+        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["mailbox".as_bytes()], &program_pubkey);
 
         println!("Mailbox Pubkey: {}", mailbox_pubkey.to_string());
+        println!("Mailbox bump: {}", mailbox_bump);
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Initialize {
+            local_domain: 1234,
+        }).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
@@ -68,11 +90,7 @@ mod tests {
                         AccountMeta::new(authority_pubkey, true),
                         AccountMeta::new(Pubkey::system_program(), false),
                     ],
-                    data: borsh::to_vec(&MailboxInstruction::Initialize(
-                        ReqInitialize {
-                            local_domain: 1234
-                        })
-                    ).unwrap(),
+                    data: instruction_data,
                 }],
                 Some(authority_pubkey),
                 client.get_best_finalized_block_hash().unwrap()
@@ -84,8 +102,16 @@ mod tests {
 
         let txid = client.send_transaction(initialize_tx).unwrap();
         let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created mailbox in transaction: {}", txid.to_string());
+
+        // --- SET DEFAULT ISM ---
+
+        let mailbox_account = client.read_account_info(mailbox_pubkey).unwrap();
+
+        let mailbox_data = MailboxAccount::try_from_slice(&mailbox_account.data).unwrap();
+        println!("mailbox_data: {:?}", mailbox_data);
     }
 }

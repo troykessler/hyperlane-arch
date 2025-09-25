@@ -10,8 +10,12 @@ use crate::mailbox::instructions::set_default_ism::{set_default_ism, ReqSetDefau
 /// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MailboxInstruction {
-    Initialize(ReqInitialize),
-    SetDefaultIsm(ReqSetDefaultIsm),
+    Initialize {
+        local_domain: u32,
+    },
+    SetDefaultIsm {
+        default_ism: Pubkey
+    },
 }
 
 pub fn process_instruction(
@@ -22,7 +26,7 @@ pub fn process_instruction(
     let instruction = MailboxInstruction::try_from_slice(instruction_data)?;
 
     match instruction {
-        MailboxInstruction::Initialize(data) => initialize(program_id, accounts, data),
-        MailboxInstruction::SetDefaultIsm(data) => set_default_ism(program_id, accounts, data),
+        MailboxInstruction::Initialize {local_domain} => initialize(program_id, accounts, ReqInitialize { local_domain }),
+        MailboxInstruction::SetDefaultIsm {default_ism} => set_default_ism(program_id, accounts, ReqSetDefaultIsm {default_ism}),
     }
 }
