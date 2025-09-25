@@ -6,8 +6,8 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::error::MailboxError;
-use crate::mailbox::state::mailbox::MailboxAccount;
+use crate::mailbox::state::mailbox::{Mailbox, MailboxAccount};
+use crate::utils::accounts::AccessControl;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -20,7 +20,7 @@ pub struct ReqSetDefaultIsm {
 ///
 /// Accounts:
 /// 0. The mailbox account.
-/// 1. The signer and owner account.
+/// 1. The owner account.
 pub fn set_default_ism(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -28,26 +28,17 @@ pub fn set_default_ism(
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
-    let mailbox_account = next_account_info(account_iter)?;
-    let signer_account = next_account_info(account_iter)?;
+    // Account 0: Mailbox PDA account.
+    let mailbox_info = next_account_info(account_iter)?;
+    let mut mailbox = Mailbox::verify_account_and_fetch_inner(program_id, mailbox_info)?;
 
-    // Verify account permissions
-    if !signer_account.is_writable {
-        return Err(MailboxError::InvalidAccount.into());
-    }
+    // Account 1: The owner account.
+    let owner_info = next_account_info(account_iter)?;
+    // Errors if the owner account isn't correct or isn't a signer.
+    mailbox.ensure_owner_signer(owner_info)?;
 
-    if !signer_account.is_signer {
-        return Err(MailboxError::UnauthorizedAccess.into());
-    }
-
-    let (mailbox_pda, _mailbox_bump) =
-        Pubkey::find_program_address(&[MailboxAccount::SEED_PREFIX.as_bytes()], program_id);
-
-    assert!(mailbox_account.key.eq(&mailbox_pda));
-
-    let mailbox_data = &mut MailboxAccount::try_from_slice(&mailbox_account.data.borrow())?;
-    mailbox_data.default_ism = Some(data.default_ism);
-    mailbox_data.serialize(&mut &mut mailbox_account.data.borrow_mut()[..])?;
+    mailbox.default_ism = Some(data.default_ism);
+    MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
     msg!("Set default ISM for Mailbox");
     Ok(())

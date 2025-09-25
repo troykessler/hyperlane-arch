@@ -12,12 +12,16 @@ mod tests {
     use arch_program::sanitized::ArchMessage;
     use borsh::{BorshDeserialize, BorshSerialize};
 
-    #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq)]
-    pub struct MailboxAccount {
+    #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+    pub struct Mailbox {
+        pub initialized: bool,
+        /// The local domain.
         pub local_domain: u32,
-
+        /// The default ISM.
         pub default_ism: Option<Pubkey>,
-
+        /// The owner of this program, which has privileged permissions.
+        pub owner: Option<Pubkey>,
+        /// The bump seed of the Mailbox PDA.
         pub bump: u8,
     }
 
@@ -71,8 +75,9 @@ mod tests {
         println!("Program Pubkey: {}", program_pubkey.to_string());
 
         // --- INITIALIZE ---
+        println!("\n--- INITIALIZE ---\n");
 
-        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["mailbox".as_bytes()], &program_pubkey);
+        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox".as_bytes()], &program_pubkey);
 
         println!("Mailbox Pubkey: {}", mailbox_pubkey.to_string());
         println!("Mailbox bump: {}", mailbox_bump);
@@ -105,13 +110,47 @@ mod tests {
         println!("{:?}", processed_tx.logs);
         assert_eq!(processed_tx.status, Status::Processed);
 
-        println!("Created mailbox in transaction: {}", txid.to_string());
+        println!("Created mailbox transaction: {}", txid.to_string());
 
         // --- SET DEFAULT ISM ---
+        println!("\n--- SET DEFAULT ISM ---\n");
 
-        let mailbox_account = client.read_account_info(mailbox_pubkey).unwrap();
+        let (_, default_ism_pubkey, _) = generate_new_keypair(config.network);
 
-        let mailbox_data = MailboxAccount::try_from_slice(&mailbox_account.data).unwrap();
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm {
+            default_ism: default_ism_pubkey,
+        }).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set default ism transaction: {}", txid.to_string());
+
+        // --- TEST READ ---
+        println!("\n--- TEST READ ---\n");
+
+        let mailbox_info = client.read_account_info(mailbox_pubkey).unwrap();
+        let mailbox_data = Mailbox::try_from_slice(&mailbox_info.data).unwrap();
         println!("mailbox_data: {:?}", mailbox_data);
     }
 }

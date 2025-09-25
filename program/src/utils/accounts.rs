@@ -1,8 +1,14 @@
 use arch_program::account::AccountInfo;
+use arch_program::program::{invoke_signed};
 use arch_program::program_error::ProgramError;
+use arch_program::pubkey::Pubkey;
+use arch_program::rent::minimum_rent;
+use arch_program::{msg, system_instruction};
 use borsh::{BorshDeserialize, BorshSerialize};
 
-
+// Translated to ArchVM from original SVM implementation:
+// https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/rust/sealevel/libraries/account-utils/src/lib.rs
+// https://github.com/hyperlane-xyz/hyperlane-monorepo/blob/main/rust/sealevel/libraries/access-control/src/lib.rs
 
 /// Data that has a predictable size when serialized.
 pub trait SizedData {
@@ -53,7 +59,8 @@ where
     T: SizedData,
 {
     fn size(&self) -> usize {
-        self.data.size()
+        // Add an extra byte for the initialized flag.
+        1 + self.data.size()
     }
 }
 
@@ -134,4 +141,65 @@ where
             .and_then(|_| self.data.serialize(&mut writable_target))?;
         Ok(())
     }
+}
+
+pub trait AccessControl {
+    fn owner(&self) -> Option<&Pubkey>;
+
+    /// Returns Ok(()) if `maybe_owner` is the owner and is a signer.
+    fn ensure_owner_signer(&self, maybe_owner: &AccountInfo) -> Result<(), ProgramError> {
+        // Owner cannot be None.
+        let owner = self.owner().ok_or(ProgramError::InvalidArgument)?;
+
+        if !maybe_owner.is_signer {
+            return Err(ProgramError::MissingRequiredSignature);
+        }
+        if owner != maybe_owner.key {
+            return Err(ProgramError::InvalidArgument);
+        }
+        Ok(())
+    }
+
+    /// Note this does not check that the existing owner is a signer,
+    /// nor does it serialize the change to the account.
+    fn set_owner(&mut self, new_owner: Option<Pubkey>) -> Result<(), ProgramError>;
+
+    /// Sets ownership if the `existing_owner` is the current owner and is a signer.
+    /// Errors if `existing_owner` is not a signer or is not the current owner.
+    /// Note this does not serialize the change to the account.
+    fn transfer_ownership(
+        &mut self,
+        maybe_existing_owner: &AccountInfo,
+        new_owner: Option<Pubkey>,
+    ) -> Result<(), ProgramError> {
+        self.ensure_owner_signer(maybe_existing_owner)?;
+        self.set_owner(new_owner)?;
+        msg!("Ownership transferred to {:?}", new_owner);
+        Ok(())
+    }
+}
+
+pub fn create_pda_account<'a>(
+    payer: &AccountInfo<'a>,
+    space: usize,
+    owner: &Pubkey,
+    system_program: &AccountInfo<'a>,
+    new_pda_account: &AccountInfo<'a>,
+    new_pda_signer_seeds: &[&[u8]],
+) -> Result<(), ProgramError> {
+    invoke_signed(
+        &system_instruction::create_account(
+            payer.key,
+            new_pda_account.key,
+            minimum_rent(space),
+            space as u64,
+            owner,
+        ),
+        &[
+            payer.clone(),
+            new_pda_account.clone(),
+            system_program.clone(),
+        ],
+        &[new_pda_signer_seeds],
+    )
 }

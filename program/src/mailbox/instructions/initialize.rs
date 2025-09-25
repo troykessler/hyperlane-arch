@@ -3,14 +3,13 @@ use arch_program::{
     entrypoint::{ProgramResult},
     msg,
     program::{next_account_info},
-    program::invoke_signed,
-    system_instruction,
     pubkey::Pubkey,
-    rent::minimum_rent,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::mailbox::error::MailboxError;
-use crate::mailbox::state::mailbox::MailboxAccount;
+use crate::mailbox::state::mailbox::{Mailbox, MailboxAccount};
+use crate::mailbox_pda_seeds;
+use crate::utils::accounts::{create_pda_account, SizedData};
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -23,7 +22,7 @@ pub struct ReqInitialize {
 ///
 /// Accounts:
 /// 0. The mailbox account.
-/// 1. The signer and owner account.
+/// 1. The payer and owner account.
 /// 2. The system program account.
 pub fn initialize(
     program_id: &Pubkey,
@@ -32,48 +31,42 @@ pub fn initialize(
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
-    let mailbox_account = next_account_info(account_iter)?;
-    let signer_account = next_account_info(account_iter)?;
-    let system_program = next_account_info(account_iter)?;
+    let mailbox_info = next_account_info(account_iter)?;
+    let payer_info = next_account_info(account_iter)?;
+    let system_program_info = next_account_info(account_iter)?;
 
     // Verify account permissions
-    if !signer_account.is_writable {
+    if !payer_info.is_writable {
         return Err(MailboxError::InvalidAccount.into());
     }
 
-    if !signer_account.is_signer {
+    if !payer_info.is_signer {
         return Err(MailboxError::UnauthorizedAccess.into());
     }
 
-    let (mailbox_pda, mailbox_bump) =
-        Pubkey::find_program_address(&[MailboxAccount::SEED_PREFIX.as_bytes()], program_id);
+    let (mailbox_key, mailbox_bump) =
+        Pubkey::find_program_address(mailbox_pda_seeds!(), program_id);
 
-    assert!(mailbox_account.key.eq(&mailbox_pda));
+    assert!(mailbox_info.key.eq(&mailbox_key));
 
-    let mailbox_data = MailboxAccount::new(data.local_domain, mailbox_bump);
-    let data_size = borsh::to_vec(&mailbox_data)?.len();
+    let mailbox_account = MailboxAccount::from(Mailbox {
+        local_domain: data.local_domain,
+        default_ism: None,
+        owner: Some(*payer_info.key),
+        bump: mailbox_bump,
+    });
 
-    invoke_signed(
-        &system_instruction::create_account(
-            signer_account.key,
-            mailbox_account.key,
-            minimum_rent(data_size),
-            data_size as u64,
-            program_id,
-        ),
-        &[
-            signer_account.clone(),
-            mailbox_account.clone(),
-            system_program.clone(),
-        ],
-        &[&[
-            MailboxAccount::SEED_PREFIX.as_bytes(),
-            &[mailbox_bump],
-        ]],
+    create_pda_account(
+        payer_info,
+        mailbox_account.size(),
+        program_id,
+        system_program_info,
+        mailbox_info,
+        mailbox_pda_seeds!(mailbox_bump),
     )?;
 
-    mailbox_data.serialize(&mut &mut mailbox_account.data.borrow_mut()[..])?;
+    mailbox_account.store(mailbox_info, false)?;
 
-    msg!("Mailbox initialized with local domain: {}", mailbox_data.local_domain);
+    msg!("Mailbox initialized with local domain: {}", data.local_domain);
     Ok(())
 }
