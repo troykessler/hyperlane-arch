@@ -1,12 +1,12 @@
 [package]
-name = "hyperlane_arch"
+name = "hyperlane_arch_merkle_tree_hook"
 version = "0.1.0"
 edition = "2021"
 
 [dependencies]
 arch_program = "0.5.12"
 borsh = { version = "1.5.7", features = ["derive"] }
-hyperlane_arch_utils = { path="../utils" }
+hyperlane_arch_utils = { path="../../../utils" }
 
 [lib]
 crate-type = ["cdylib", "lib"]

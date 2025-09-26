@@ -6,25 +6,25 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::state::mailbox::{Mailbox, MailboxAccount};
+use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct ReqSetRequiredHook {
-    /// The new required hook of the Mailbox.
-    pub required_hook: Pubkey,
+pub struct ReqSetDefaultIsm {
+    /// The new default ISM of the Mailbox.
+    pub default_ism: Pubkey,
 }
 
-/// Sets the default hook for the Mailbox.
+/// Sets the default ISM for the Mailbox.
 ///
 /// Accounts:
 /// 0. The mailbox account.
 /// 1. The owner account.
-pub fn set_required_hook(
+pub fn set_default_ism(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    req: ReqSetRequiredHook,
+    req: ReqSetDefaultIsm,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
@@ -37,9 +37,9 @@ pub fn set_required_hook(
     // Errors if the owner account isn't correct or isn't a signer.
     mailbox.ensure_owner_signer(owner_info)?;
 
-    mailbox.required_hook = Some(req.required_hook);
+    mailbox.default_ism = Some(req.default_ism);
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
-    msg!("Set required Hook for Mailbox");
+    msg!("Set default ISM for Mailbox");
     Ok(())
 }

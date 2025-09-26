@@ -1,4 +1,5 @@
-program/target
+program/mailbox/target
+program/hooks/merkle_tree_hook/target
 
 utils/target
 

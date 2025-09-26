@@ -390,7 +390,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3011d1213f159867b13cfd6ac92d2cd5f1345762c63be3554e84092d85a50bbd"
 
 [[package]]
-name = "hyperlane_arch"
+name = "hyperlane_arch_mailbox"
 version = "0.1.0"
 dependencies = [
  "arch_program",

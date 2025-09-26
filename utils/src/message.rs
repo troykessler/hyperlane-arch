@@ -10,7 +10,7 @@ pub const MESSAGE_VERSION: u8 = 3;
 pub type RawHyperlaneMessage = Vec<u8>;
 
 #[derive(BorshSerialize, BorshDeserialize, Clone, Eq, PartialEq, Hash, PartialOrd, Ord, Copy, Default, Debug)]
-pub struct Bytes32([u8; 32]);
+pub struct Bytes32(pub [u8; 32]);
 
 impl Bytes32 {
   /// Returns a zeroed out Bytes32

@@ -4,11 +4,11 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::instructions::create::{ReqCreate, create};
-use crate::mailbox::instructions::set_default_ism::{set_default_ism, ReqSetDefaultIsm};
-use crate::mailbox::instructions::set_default_hook::{set_default_hook, ReqSetDefaultHook};
-use crate::mailbox::instructions::set_required_hook::{set_required_hook, ReqSetRequiredHook};
-use crate::mailbox::instructions::dispatch::{dispatch, ReqDispatch};
+use crate::instructions::create::{ReqCreate, create};
+use crate::instructions::set_default_ism::{set_default_ism, ReqSetDefaultIsm};
+use crate::instructions::set_default_hook::{set_default_hook, ReqSetDefaultHook};
+use crate::instructions::set_required_hook::{set_required_hook, ReqSetRequiredHook};
+use crate::instructions::dispatch::{dispatch, ReqDispatch};
 
 /// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]

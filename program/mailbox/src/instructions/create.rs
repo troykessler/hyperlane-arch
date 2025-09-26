@@ -6,8 +6,8 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::error::MailboxError;
-use crate::mailbox::state::mailbox::{Mailbox, MailboxAccount};
+use crate::error::MailboxError;
+use crate::state::mailbox::{Mailbox, MailboxAccount};
 use crate::mailbox_pda_seeds;
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::message::Bytes32;

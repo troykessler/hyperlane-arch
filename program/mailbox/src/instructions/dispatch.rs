@@ -7,7 +7,7 @@ use arch_program::{
 };
 use arch_program::log::sol_log_data;
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::state::mailbox::{DispatchEvent, DispatchIdEvent, Mailbox};
+use crate::state::mailbox::{DispatchEvent, DispatchIdEvent, Mailbox};
 use hyperlane_arch_utils::accounts::AccessControl;
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
 use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
