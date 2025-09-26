@@ -6,25 +6,26 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::error::MailboxError;
-use crate::state::merkle_tree_hook::{Mailbox, MailboxAccount};
-use crate::mailbox_pda_seeds;
+use crate::error::{MerkleTreeHookError};
+use crate::state::merkle_tree_hook::{MerkleTreeHook, MerkleTreeHookAccount};
+use crate::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqCreate {
-    /// The id of the mailbox
-    pub mailbox_id: Bytes32,
-    /// The local domain of the Mailbox.
-    pub local_domain: u32,
+    /// The id of the merkle tree hook
+    pub merkle_tree_hook_id: Bytes32,
+    /// The parent mailbox program.
+    pub parent: Pubkey,
 }
 
-/// Creates a Mailbox.
+/// Creates a Merkle Tree Hook.
 ///
 /// Accounts:
-/// 0. The mailbox account.
+/// 0. The merkle tree hook account.
 /// 1. The payer and owner account.
 /// 2. The system program account.
 pub fn create(
@@ -34,51 +35,42 @@ pub fn create(
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
-    let mailbox_info = next_account_info(account_iter)?;
+    let merkle_tree_hook_info = next_account_info(account_iter)?;
     let payer_info = next_account_info(account_iter)?;
     let system_program_info = next_account_info(account_iter)?;
 
     // Verify account permissions
     if !payer_info.is_writable {
-        return Err(MailboxError::InvalidAccount.into());
+        return Err(MerkleTreeHookError::InvalidAccount.into());
     }
 
     if !payer_info.is_signer {
-        return Err(MailboxError::UnauthorizedAccess.into());
+        return Err(MerkleTreeHookError::UnauthorizedAccess.into());
     }
 
-    let (mailbox_key, mailbox_bump) =
-        Pubkey::find_program_address(mailbox_pda_seeds!(req.mailbox_id), program_id);
+    let (merkle_tree_hook_key, merkle_tree_hook_bump) =
+        Pubkey::find_program_address(merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id), program_id);
 
-    assert!(mailbox_info.key.eq(&mailbox_key));
+    assert!(merkle_tree_hook_info.key.eq(&merkle_tree_hook_key));
 
-    let mailbox_account = MailboxAccount::from(Mailbox {
-        mailbox_id: req.mailbox_id,
-        local_domain: req.local_domain,
-        nonce: 0,
-
-        default_ism: None,
-        default_hook: None,
-        required_hook: None,
-
-        latest_dispatched_message: Bytes32::zero(),
-        process_sequence: 0,
-
-        owner: Some(*payer_info.key),
-        bump: mailbox_bump,
+    let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
+        merkle_tree_hook_id: req.merkle_tree_hook_id,
+        parent: req.parent,
+        merkle_tree: MerkleTree::default(),
+        bump: merkle_tree_hook_bump,
     });
 
     create_pda_account(
         payer_info,
-        mailbox_account.size(),
+        merkle_tree_hook_account.size(),
         program_id,
         system_program_info,
-        mailbox_info,
-        mailbox_pda_seeds!(req.mailbox_id, mailbox_bump),
+        merkle_tree_hook_info,
+        merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id, merkle_tree_hook_bump),
     )?;
 
-    mailbox_account.store(mailbox_info, false)?;
+    merkle_tree_hook_account.store(merkle_tree_hook_info, false)?;
 
-    msg!("Mailbox {} initialized with local domain: {}", mailbox_info.key.to_string(), req.local_domain);
+    msg!("Merkle Tree Hook {} initialized", merkle_tree_hook_info.key.to_string());
     Ok(())
 }

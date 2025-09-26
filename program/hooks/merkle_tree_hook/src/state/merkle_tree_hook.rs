@@ -2,7 +2,7 @@ use arch_program::account::AccountInfo;
 use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_utils::accounts::{AccessControl, AccountData, SizedData};
+use hyperlane_arch_utils::accounts::{AccountData, SizedData};
 use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
 
@@ -14,7 +14,7 @@ pub struct MerkleTreeHook {
     pub merkle_tree_hook_id: Bytes32,
     /// The merkle tree object.
     pub merkle_tree: MerkleTree,
-    /// The mailbox program
+    /// The parent mailbox program.
     pub parent: Pubkey,
     /// The bump seed of the merkle tree hook PDA.
     pub bump: u8,

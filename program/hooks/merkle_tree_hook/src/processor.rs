@@ -5,11 +5,13 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::instructions::create::{ReqCreate, create};
+use crate::instructions::post_dispatch::{post_dispatch, ReqPostDispatch};
 
 /// Instructions that can be performed on the Merkle Tree Hook
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MerkleTreeHookInstruction {
     Create(ReqCreate),
+    PostDispatch(ReqPostDispatch),
 }
 
 pub fn process_instruction(
@@ -21,5 +23,6 @@ pub fn process_instruction(
 
     match instruction {
         MerkleTreeHookInstruction::Create(req) => create(program_id, accounts, req),
+        MerkleTreeHookInstruction::PostDispatch(req) => post_dispatch(program_id, accounts, req),
     }
 }
