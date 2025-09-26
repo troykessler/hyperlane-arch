@@ -24,7 +24,7 @@ pub struct ReqSetDefaultIsm {
 pub fn set_default_ism(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    data: ReqSetDefaultIsm,
+    req: ReqSetDefaultIsm,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
@@ -37,7 +37,7 @@ pub fn set_default_ism(
     // Errors if the owner account isn't correct or isn't a signer.
     mailbox.ensure_owner_signer(owner_info)?;
 
-    mailbox.default_ism = Some(data.default_ism);
+    mailbox.default_ism = Some(req.default_ism);
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
     msg!("Set default ISM for Mailbox");

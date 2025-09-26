@@ -13,31 +13,77 @@ mod tests {
     use borsh::{BorshDeserialize, BorshSerialize};
 
     use hyperlane_arch_utils::message::Bytes32;
+    use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
 
     #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
     pub struct Mailbox {
-        pub initialized: bool,
         /// The id of the mailbox.
         pub mailbox_id: Bytes32,
         /// The local domain.
         pub local_domain: u32,
+        /// The nonce of the mailbox.
+        pub nonce: u32,
+
         /// The default ISM.
         pub default_ism: Option<Pubkey>,
+        /// The default Hook.
+        pub default_hook: Option<Pubkey>,
+        /// The required Hook.
+        pub required_hook: Option<Pubkey>,
+
+        /// Latest dispatched message, used for auth in hooks
+        pub latest_dispatched_message: Bytes32,
+        /// Sequence for process, used for better indexing
+        pub process_sequence: u32,
+
         /// The owner of this program, which has privileged permissions.
         pub owner: Option<Pubkey>,
         /// The bump seed of the Mailbox PDA.
         pub bump: u8,
     }
 
+    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+    pub struct ReqCreate {
+        /// The id of the mailbox
+        pub mailbox_id: Bytes32,
+        /// The local domain of the Mailbox.
+        pub local_domain: u32,
+    }
+
+    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+    pub struct ReqSetDefaultIsm {
+        /// The new default ISM of the Mailbox.
+        pub default_ism: Pubkey,
+    }
+
+    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+    pub struct ReqSetDefaultHook {
+        /// The new default hook of the Mailbox.
+        pub default_hook: Pubkey,
+    }
+
+    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+    pub struct ReqSetRequiredHook {
+        /// The new required hook of the Mailbox.
+        pub required_hook: Pubkey,
+    }
+
+    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+    pub struct ReqDispatch {
+        pub destination_domain: u32,
+        pub recipient_address: Bytes32,
+        pub message_body: Vec<u8>,
+        pub hook: Option<Pubkey>,
+        pub hook_metadata: Option<StandardHookMetadata>,
+    }
+
     #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
     pub enum MailboxInstruction {
-        Create {
-            mailbox_id: Bytes32,
-            local_domain: u32,
-        },
-        SetDefaultIsm {
-            default_ism: Pubkey
-        },
+        Create(ReqCreate),
+        SetDefaultIsm(ReqSetDefaultIsm),
+        SetDefaultHook(ReqSetDefaultHook),
+        SetRequiredHook(ReqSetRequiredHook),
+        Dispatch(ReqDispatch),
     }
 
     #[serial]
@@ -89,10 +135,10 @@ mod tests {
         println!("Mailbox Pubkey: {}", mailbox_pubkey.to_string());
         println!("Mailbox bump: {}", mailbox_bump);
 
-        let instruction_data = borsh::to_vec(&MailboxInstruction::Create {
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Create(ReqCreate {
             mailbox_id: Bytes32::from(mailbox_id),
             local_domain: 1234,
-        }).unwrap();
+        })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
@@ -125,9 +171,9 @@ mod tests {
 
         let (_, default_ism_pubkey, _) = generate_new_keypair(config.network);
 
-        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm {
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm(ReqSetDefaultIsm {
             default_ism: default_ism_pubkey,
-        }).unwrap();
+        })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
@@ -154,10 +200,79 @@ mod tests {
 
         println!("Created set default ism transaction: {}", txid.to_string());
 
+        // --- SET DEFAULT HOOK ---
+        println!("\n--- SET DEFAULT HOOK ---\n");
+
+        let (_, default_hook_pubkey, _) = generate_new_keypair(config.network);
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultHook(ReqSetDefaultHook {
+            default_hook: default_hook_pubkey,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set default hook transaction: {}", txid.to_string());
+
+        // --- SET REQUIRED HOOK ---
+        println!("\n--- SET REQUIRED HOOK ---\n");
+
+        let (_, required_hook_pubkey, _) = generate_new_keypair(config.network);
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetRequiredHook(ReqSetRequiredHook {
+            required_hook: required_hook_pubkey,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set required hook transaction: {}", txid.to_string());
+
         // --- TEST READ ---
         println!("\n--- TEST READ ---\n");
 
         let mailbox_info = client.read_account_info(mailbox_pubkey).unwrap();
+        println!("mailbox_info data: {:?}", mailbox_info.data);
         let mailbox_data = Mailbox::try_from_slice(&mailbox_info.data).unwrap();
         println!("mailbox_data: {:?}", mailbox_data);
     }

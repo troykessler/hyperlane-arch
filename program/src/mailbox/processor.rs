@@ -6,18 +6,18 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::mailbox::instructions::create::{ReqCreate, create};
 use crate::mailbox::instructions::set_default_ism::{set_default_ism, ReqSetDefaultIsm};
-use hyperlane_arch_utils::message::Bytes32;
+use crate::mailbox::instructions::set_default_hook::{set_default_hook, ReqSetDefaultHook};
+use crate::mailbox::instructions::set_required_hook::{set_required_hook, ReqSetRequiredHook};
+use crate::mailbox::instructions::dispatch::{dispatch, ReqDispatch};
 
 /// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MailboxInstruction {
-    Create {
-        mailbox_id: Bytes32,
-        local_domain: u32,
-    },
-    SetDefaultIsm {
-        default_ism: Pubkey
-    },
+    Create(ReqCreate),
+    SetDefaultIsm(ReqSetDefaultIsm),
+    SetDefaultHook(ReqSetDefaultHook),
+    SetRequiredHook(ReqSetRequiredHook),
+    Dispatch(ReqDispatch),
 }
 
 pub fn process_instruction(
@@ -28,7 +28,10 @@ pub fn process_instruction(
     let instruction = MailboxInstruction::try_from_slice(instruction_data)?;
 
     match instruction {
-        MailboxInstruction::Create {mailbox_id, local_domain} => create(program_id, accounts, ReqCreate {  mailbox_id, local_domain }),
-        MailboxInstruction::SetDefaultIsm {default_ism} => set_default_ism(program_id, accounts, ReqSetDefaultIsm {default_ism}),
+        MailboxInstruction::Create(req) => create(program_id, accounts, req),
+        MailboxInstruction::SetDefaultIsm(req) => set_default_ism(program_id, accounts, req),
+        MailboxInstruction::SetDefaultHook(req) => set_default_hook(program_id, accounts, req),
+        MailboxInstruction::SetRequiredHook(req) => set_required_hook(program_id, accounts, req),
+        MailboxInstruction::Dispatch(req) => dispatch(program_id, accounts, req),
     }
 }

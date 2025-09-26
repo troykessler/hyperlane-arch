@@ -55,7 +55,15 @@ pub fn create(
     let mailbox_account = MailboxAccount::from(Mailbox {
         mailbox_id: req.mailbox_id,
         local_domain: req.local_domain,
+        nonce: 0,
+
         default_ism: None,
+        default_hook: None,
+        required_hook: None,
+
+        latest_dispatched_message: Bytes32::zero(),
+        process_sequence: 0,
+
         owner: Some(*payer_info.key),
         bump: mailbox_bump,
     });
