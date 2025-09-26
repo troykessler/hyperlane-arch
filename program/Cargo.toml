@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 arch_program = "0.5.12"
 borsh = { version = "1.5.7", features = ["derive"] }
+hyperlane_arch_utils = { path="../utils" }
 
 [lib]
 crate-type = ["cdylib", "lib"]

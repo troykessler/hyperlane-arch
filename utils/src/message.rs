@@ -1,4 +1,4 @@
-use crate::utils::eth::{domain_hash,eth_hash};
+use crate::eth::{domain_hash,eth_hash};
 use arch_program::pubkey::Pubkey;
 use arch_program::hashing_functions::Hash;
 use arch_program::hashing_functions::keccak256;

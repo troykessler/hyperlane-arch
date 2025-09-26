@@ -395,6 +395,15 @@ version = "0.1.0"
 dependencies = [
  "arch_program",
  "borsh",
+ "hyperlane_arch_utils",
+]
+
+[[package]]
+name = "hyperlane_arch_utils"
+version = "0.1.0"
+dependencies = [
+ "arch_program",
+ "borsh",
 ]
 
 [[package]]

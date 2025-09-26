@@ -2,12 +2,15 @@ use arch_program::account::AccountInfo;
 use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::utils::accounts::{AccessControl, AccountData, SizedData};
+use hyperlane_arch_utils::accounts::{AccessControl, AccountData, SizedData};
+use hyperlane_arch_utils::message::Bytes32;
 
 pub type MailboxAccount = AccountData<Mailbox>;
 
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
 pub struct Mailbox {
+    /// The id of the mailbox.
+    pub mailbox_id: Bytes32,
     /// The local domain.
     pub local_domain: u32,
     /// The default ISM.
@@ -20,23 +23,37 @@ pub struct Mailbox {
 
 impl SizedData for Mailbox {
     fn size(&self) -> usize {
+        // 32 byte mailbox_id
         // 4 byte local_domain
         // 33 byte default_ism (1 byte enum variant, 32 byte pubkey)
         // 33 byte owner (1 byte enum variant, 32 byte pubkey)
         // 1 byte bump seed
-        4 + 33 + 33 + 1
+        32 + 4 + 33 + 33 + 1
     }
 }
 
 /// PDA seeds for the Mailbox account.
 #[macro_export]
 macro_rules! mailbox_pda_seeds {
-    () => {{
-        &[b"hyperlane", b"-", b"mailbox"]
+    ($mailbox_id:expr) => {{
+        &[
+            b"hyperlane",
+            b"-",
+            b"mailbox",
+            b"-",
+            $mailbox_id.as_ref(),
+        ]
     }};
 
-    ($bump_seed:expr) => {{
-        &[b"hyperlane", b"-", b"mailbox", &[$bump_seed]]
+    ($mailbox_id:expr, $bump_seed:expr) => {{
+        &[
+            b"hyperlane",
+            b"-",
+            b"mailbox",
+            b"-",
+            $mailbox_id.as_ref(),
+            &[$bump_seed],
+        ]
     }};
 }
 
@@ -48,7 +65,7 @@ impl Mailbox {
     ) -> Result<Self, ProgramError> {
         let mailbox = MailboxAccount::fetch(&mut &mailbox_account_info.data.borrow()[..])?.into_inner();
         let expected_inbox_key = Pubkey::create_program_address(
-            mailbox_pda_seeds!(mailbox.bump),
+            mailbox_pda_seeds!(mailbox.mailbox_id, mailbox.bump),
             program_id,
         )?;
         if mailbox_account_info.key != &expected_inbox_key {

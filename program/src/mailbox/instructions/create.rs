@@ -9,25 +9,28 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::mailbox::error::MailboxError;
 use crate::mailbox::state::mailbox::{Mailbox, MailboxAccount};
 use crate::mailbox_pda_seeds;
-use crate::utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct ReqInitialize {
+pub struct ReqCreate {
+    /// The id of the mailbox
+    pub mailbox_id: Bytes32,
     /// The local domain of the Mailbox.
     pub local_domain: u32,
 }
 
-/// Initializes the Mailbox.
+/// Creates a Mailbox.
 ///
 /// Accounts:
 /// 0. The mailbox account.
 /// 1. The payer and owner account.
 /// 2. The system program account.
-pub fn initialize(
+pub fn create(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    data: ReqInitialize,
+    req: ReqCreate,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
@@ -45,12 +48,13 @@ pub fn initialize(
     }
 
     let (mailbox_key, mailbox_bump) =
-        Pubkey::find_program_address(mailbox_pda_seeds!(), program_id);
+        Pubkey::find_program_address(mailbox_pda_seeds!(req.mailbox_id), program_id);
 
     assert!(mailbox_info.key.eq(&mailbox_key));
 
     let mailbox_account = MailboxAccount::from(Mailbox {
-        local_domain: data.local_domain,
+        mailbox_id: req.mailbox_id,
+        local_domain: req.local_domain,
         default_ism: None,
         owner: Some(*payer_info.key),
         bump: mailbox_bump,
@@ -62,11 +66,11 @@ pub fn initialize(
         program_id,
         system_program_info,
         mailbox_info,
-        mailbox_pda_seeds!(mailbox_bump),
+        mailbox_pda_seeds!(req.mailbox_id, mailbox_bump),
     )?;
 
     mailbox_account.store(mailbox_info, false)?;
 
-    msg!("Mailbox initialized with local domain: {}", data.local_domain);
+    msg!("Mailbox {} initialized with local domain: {}", mailbox_info.key.to_string(), req.local_domain);
     Ok(())
 }

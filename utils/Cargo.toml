@@ -1,0 +1,13 @@
+[package]
+name = "hyperlane_arch_utils"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+arch_program = "0.5.12"
+borsh = { version = "1.5.7", features = ["derive"] }
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[workspace]

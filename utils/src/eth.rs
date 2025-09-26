@@ -1,4 +1,4 @@
-use crate::utils::message::{Bytes32};
+use crate::message::{Bytes32};
 use arch_program::hashing_functions::{Hash,HASH_BYTES,keccak256};
 use borsh::{BorshDeserialize, BorshSerialize};
 

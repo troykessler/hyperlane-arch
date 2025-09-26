@@ -4,13 +4,15 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use crate::mailbox::instructions::initialize::{ReqInitialize, initialize};
+use crate::mailbox::instructions::create::{ReqCreate, create};
 use crate::mailbox::instructions::set_default_ism::{set_default_ism, ReqSetDefaultIsm};
+use hyperlane_arch_utils::message::Bytes32;
 
 /// Instructions that can be performed on the Mailbox
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum MailboxInstruction {
-    Initialize {
+    Create {
+        mailbox_id: Bytes32,
         local_domain: u32,
     },
     SetDefaultIsm {
@@ -26,7 +28,7 @@ pub fn process_instruction(
     let instruction = MailboxInstruction::try_from_slice(instruction_data)?;
 
     match instruction {
-        MailboxInstruction::Initialize {local_domain} => initialize(program_id, accounts, ReqInitialize { local_domain }),
+        MailboxInstruction::Create {mailbox_id, local_domain} => create(program_id, accounts, ReqCreate {  mailbox_id, local_domain }),
         MailboxInstruction::SetDefaultIsm {default_ism} => set_default_ism(program_id, accounts, ReqSetDefaultIsm {default_ism}),
     }
 }

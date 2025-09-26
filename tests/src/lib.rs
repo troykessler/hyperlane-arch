@@ -12,9 +12,13 @@ mod tests {
     use arch_program::sanitized::ArchMessage;
     use borsh::{BorshDeserialize, BorshSerialize};
 
+    use hyperlane_arch_utils::message::Bytes32;
+
     #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
     pub struct Mailbox {
         pub initialized: bool,
+        /// The id of the mailbox.
+        pub mailbox_id: Bytes32,
         /// The local domain.
         pub local_domain: u32,
         /// The default ISM.
@@ -27,7 +31,8 @@ mod tests {
 
     #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
     pub enum MailboxInstruction {
-        Initialize {
+        Create {
+            mailbox_id: Bytes32,
             local_domain: u32,
         },
         SetDefaultIsm {
@@ -74,15 +79,18 @@ mod tests {
 
         println!("Program Pubkey: {}", program_pubkey.to_string());
 
-        // --- INITIALIZE ---
-        println!("\n--- INITIALIZE ---\n");
+        // --- CREATE ---
+        println!("\n--- CREATE ---\n");
 
-        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox".as_bytes()], &program_pubkey);
+        let (_, mailbox_id, _) = generate_new_keypair(config.network);
+        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox-".as_bytes(), &mailbox_id.0], &program_pubkey);
 
+        println!("Mailbox ID: {}", mailbox_id);
         println!("Mailbox Pubkey: {}", mailbox_pubkey.to_string());
         println!("Mailbox bump: {}", mailbox_bump);
 
-        let instruction_data = borsh::to_vec(&MailboxInstruction::Initialize {
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Create {
+            mailbox_id: Bytes32::from(mailbox_id),
             local_domain: 1234,
         }).unwrap();
 
