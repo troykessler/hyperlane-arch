@@ -10,81 +10,12 @@ mod tests {
     use arch_program::account::AccountMeta;
     use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
-    use borsh::{BorshDeserialize, BorshSerialize};
-
+    use hyperlane_arch_mailbox::instructions::create::ReqCreate;
+    use hyperlane_arch_mailbox::instructions::set_default_hook::ReqSetDefaultHook;
+    use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
+    use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
+    use hyperlane_arch_mailbox::processor::MailboxInstruction;
     use hyperlane_arch_utils::message::Bytes32;
-    use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
-
-    #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
-    pub struct Mailbox {
-        /// The id of the mailbox.
-        pub mailbox_id: Bytes32,
-        /// The local domain.
-        pub local_domain: u32,
-        /// The nonce of the mailbox.
-        pub nonce: u32,
-
-        /// The default ISM.
-        pub default_ism: Option<Pubkey>,
-        /// The default Hook.
-        pub default_hook: Option<Pubkey>,
-        /// The required Hook.
-        pub required_hook: Option<Pubkey>,
-
-        /// Latest dispatched message, used for auth in hooks
-        pub latest_dispatched_message: Bytes32,
-        /// Sequence for process, used for better indexing
-        pub process_sequence: u32,
-
-        /// The owner of this program, which has privileged permissions.
-        pub owner: Option<Pubkey>,
-        /// The bump seed of the Mailbox PDA.
-        pub bump: u8,
-    }
-
-    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-    pub struct ReqCreate {
-        /// The id of the mailbox
-        pub mailbox_id: Bytes32,
-        /// The local domain of the Mailbox.
-        pub local_domain: u32,
-    }
-
-    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-    pub struct ReqSetDefaultIsm {
-        /// The new default ISM of the Mailbox.
-        pub default_ism: Pubkey,
-    }
-
-    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-    pub struct ReqSetDefaultHook {
-        /// The new default hook of the Mailbox.
-        pub default_hook: Pubkey,
-    }
-
-    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-    pub struct ReqSetRequiredHook {
-        /// The new required hook of the Mailbox.
-        pub required_hook: Pubkey,
-    }
-
-    #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-    pub struct ReqDispatch {
-        pub destination_domain: u32,
-        pub recipient_address: Bytes32,
-        pub message_body: Vec<u8>,
-        pub hook: Option<Pubkey>,
-        pub hook_metadata: Option<StandardHookMetadata>,
-    }
-
-    #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
-    pub enum MailboxInstruction {
-        Create(ReqCreate),
-        SetDefaultIsm(ReqSetDefaultIsm),
-        SetDefaultHook(ReqSetDefaultHook),
-        SetRequiredHook(ReqSetRequiredHook),
-        Dispatch(ReqDispatch),
-    }
 
     #[serial]
     #[test]
@@ -125,8 +56,8 @@ mod tests {
 
         println!("Program Pubkey: {}", program_pubkey.to_string());
 
-        // --- CREATE ---
-        println!("\n--- CREATE ---\n");
+        // --- CREATE MAILBOX ---
+        println!("\n--- CREATE MAILBOX ---\n");
 
         let (_, mailbox_id, _) = generate_new_keypair(config.network);
         let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox-".as_bytes(), &mailbox_id.0], &program_pubkey);
@@ -273,7 +204,5 @@ mod tests {
 
         let mailbox_info = client.read_account_info(mailbox_pubkey).unwrap();
         println!("mailbox_info data: {:?}", mailbox_info.data);
-        let mailbox_data = Mailbox::try_from_slice(&mailbox_info.data).unwrap();
-        println!("mailbox_data: {:?}", mailbox_data);
     }
 }

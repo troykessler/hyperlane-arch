@@ -69,6 +69,8 @@ pub fn create(
         merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id, merkle_tree_hook_bump),
     )?;
 
+    msg!("hit");
+
     merkle_tree_hook_account.store(merkle_tree_hook_info, false)?;
 
     msg!("Merkle Tree Hook {} initialized", merkle_tree_hook_info.key.to_string());
