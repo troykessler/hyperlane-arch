@@ -1,15 +1,10 @@
 program/mailbox/target
 program/hooks/merkle_tree_hook/target
+program/tests/target
+program/tests/.program.json
+program/utils/target
 
-utils/target
-
-tests/target
-tests/.program.json
-
-client/node_modules
-client/dist
-
-deploy/target
-deploy/.program.json
+ts-client/node_modules
+ts-client/dist
 
 .idea

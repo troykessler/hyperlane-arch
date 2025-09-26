@@ -108,7 +108,7 @@ mod tests {
                 "Hello World Program".to_string(),
                 program_keypair,
                 authority_keypair,
-                &"../program/mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so".to_string(),
+                &"../mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so".to_string(),
             )
             .unwrap();
 
@@ -116,7 +116,7 @@ mod tests {
             .read_account_info(program_pubkey)
             .expect("read account info should not fail");
 
-        let elf = fs::read("../program/mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so")
+        let elf = fs::read("../mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so")
             .expect("elf path should be available");
 
         assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
