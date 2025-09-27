@@ -9,7 +9,7 @@ use arch_program::{
 use arch_program::account::AccountMeta;
 use arch_program::log::{sol_log_slice};
 use arch_program::program::{invoke_signed};
-use borsh::{to_vec, BorshDeserialize, BorshSerialize};
+use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_merkle_tree_hook::instructions::post_dispatch::ReqPostDispatch;
 use hyperlane_arch_merkle_tree_hook::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
@@ -69,40 +69,33 @@ pub fn dispatch(
     mailbox.latest_dispatched_message = message_id;
     mailbox.nonce += 1;
 
-    if let Some(required_hook) = mailbox.required_hook {
-        msg!("invoke_signed");
-        let instruction_data = borsh::to_vec(&MerkleTreeHookInstruction::PostDispatch(ReqPostDispatch {
-            metadata: req.hook_metadata.clone(),
-            message: hyperlane_message.clone(),
-        })).unwrap();
-        msg!("invoke_signed instruction_data: {:?}", instruction_data);
-
-        let instruction = &Instruction {
-            program_id: *merkle_tree_hook_program_info.key,
-            data: instruction_data,
-            accounts: vec![
-                AccountMeta::new(merkle_tree_hook_info.key.clone(), false),
-                AccountMeta::new(owner_info.key.clone(), true),
-            ]
-        };
-        msg!("invoke_signed instruction: {:?}", instruction);
-
+    if let Some(required_hook_id) = mailbox.required_hook {
         let result = invoke_signed(
-            instruction,
+            &Instruction {
+                program_id: *merkle_tree_hook_program_info.key,
+                data: borsh::to_vec(&MerkleTreeHookInstruction::PostDispatch(ReqPostDispatch {
+                    metadata: req.hook_metadata.clone(),
+                    message: hyperlane_message.clone(),
+                }))?,
+                accounts: vec![
+                    AccountMeta::new(merkle_tree_hook_info.key.clone(), false),
+                    AccountMeta::new(owner_info.key.clone(), true),
+                ]
+            },
             &[merkle_tree_hook_info.clone(), owner_info.clone()],
-            &[merkle_tree_hook_pda_seeds!(required_hook, 255)]
+            &[merkle_tree_hook_pda_seeds!(required_hook_id)]
         );
         msg!("invoke result: {:?}", result);
     }
 
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
-    sol_log_slice(&to_vec(&DispatchIdEvent {
+    sol_log_slice(&borsh::to_vec(&DispatchIdEvent {
         message_id,
         sequence: hyperlane_message.nonce,
     })?);
 
-    sol_log_slice(&to_vec(&DispatchEvent {
+    sol_log_slice(&borsh::to_vec(&DispatchEvent {
         destination: req.destination_domain,
         recipient: req.recipient_address,
         sequence: hyperlane_message.nonce,

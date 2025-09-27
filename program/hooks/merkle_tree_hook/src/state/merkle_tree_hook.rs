@@ -14,7 +14,7 @@ pub struct MerkleTreeHook {
     /// The id of the merkle tree hook.
     pub merkle_tree_hook_id: Bytes32,
     /// The merkle tree object.
-    pub merkle_tree: Bytes32,
+    pub merkle_tree: MerkleTree,
     /// The parent mailbox program.
     pub parent: Pubkey,
     /// The bump seed of the merkle tree hook PDA.
@@ -24,10 +24,10 @@ pub struct MerkleTreeHook {
 impl SizedData for MerkleTreeHook {
     fn size(&self) -> usize {
         // 32 byte merkle_tree_hook_id
-        // 32 * 32 byte merkle tree
+        // (32 * 32) + 8 byte merkle tree
         // 32 byte parent
         // 1 byte bump seed
-        32 + 32 + 32 + 1 // TODO: 1024 is incorrect, double for now
+        32 + 1024 + 8 + 32 + 1
     }
 }
 
@@ -75,8 +75,6 @@ impl MerkleTreeHook {
             merkle_tree_hook_pda_seeds!(merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump),
             program_id,
         )?;
-        msg!("deriving pda {:?} from id: {:?} bump: {:?} program_id: {:?}", merkle_tree_hook_account_info.key, merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump, program_id);
-        msg!("{} {}", merkle_tree_hook_account_info.key, expected_inbox_key);
         if merkle_tree_hook_account_info.key != &expected_inbox_key {
             return Err(ProgramError::InvalidArgument);
         }

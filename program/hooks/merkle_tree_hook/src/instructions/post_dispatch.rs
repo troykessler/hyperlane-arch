@@ -31,7 +31,6 @@ pub fn post_dispatch(
     accounts: &[AccountInfo],
     req: ReqPostDispatch,
 ) -> ProgramResult {
-    msg!("hit post dispatch");
     let account_iter = &mut accounts.iter();
 
     // Account 0: Merkle Tree Hook PDA account.
@@ -52,20 +51,14 @@ pub fn post_dispatch(
 
     let id = req.message.id();
 
-    // let index = merkle_tree_hook.merkle_tree.count() as u32;
-    // merkle_tree_hook.merkle_tree.insert(id.into());
-
-    merkle_tree_hook.merkle_tree = id;
-
-    msg!("hit1");
+    let index = merkle_tree_hook.merkle_tree.count() as u32;
+    merkle_tree_hook.merkle_tree.insert(id.into());
 
     MerkleTreeHookAccount::from(merkle_tree_hook).store(merkle_tree_hook_info, false)?;
 
-    msg!("hit2");
-
     sol_log_slice(&borsh::to_vec(&InsertedIntoTreeEvent {
         id,
-        index: 0,
+        index,
     })?);
 
     msg!("Merkle Tree Hook post dispatch called");

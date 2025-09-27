@@ -56,8 +56,7 @@ pub fn create(
     let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
         merkle_tree_hook_id: req.merkle_tree_hook_id,
         parent: req.parent,
-        // merkle_tree: MerkleTree::default(), // TODO: readd
-        merkle_tree: Bytes32::default(),
+        merkle_tree: MerkleTree::default(),
         bump: merkle_tree_hook_bump,
     });
 
