@@ -5,7 +5,7 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
-use arch_program::log::sol_log_data;
+use arch_program::log::sol_log_slice;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook, MerkleTreeHookAccount};
@@ -31,7 +31,7 @@ pub fn post_dispatch(
     accounts: &[AccountInfo],
     req: ReqPostDispatch,
 ) -> ProgramResult {
-    msg!("hit merkle tree hook");
+    msg!("hit post dispatch");
     let account_iter = &mut accounts.iter();
 
     // Account 0: Merkle Tree Hook PDA account.
@@ -52,14 +52,20 @@ pub fn post_dispatch(
 
     let id = req.message.id();
 
-    let index = merkle_tree_hook.merkle_tree.count() as u32;
-    merkle_tree_hook.merkle_tree.insert(id.into());
+    // let index = merkle_tree_hook.merkle_tree.count() as u32;
+    // merkle_tree_hook.merkle_tree.insert(id.into());
+
+    merkle_tree_hook.merkle_tree = id;
+
+    msg!("hit1");
 
     MerkleTreeHookAccount::from(merkle_tree_hook).store(merkle_tree_hook_info, false)?;
 
-    sol_log_data(&borsh::to_vec(&InsertedIntoTreeEvent {
+    msg!("hit2");
+
+    sol_log_slice(&borsh::to_vec(&InsertedIntoTreeEvent {
         id,
-        index,
+        index: 0,
     })?);
 
     msg!("Merkle Tree Hook post dispatch called");

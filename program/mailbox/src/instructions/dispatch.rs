@@ -90,7 +90,7 @@ pub fn dispatch(
         let result = invoke_signed(
             instruction,
             &[merkle_tree_hook_info.clone(), owner_info.clone()],
-            &[merkle_tree_hook_pda_seeds!(required_hook)]
+            &[merkle_tree_hook_pda_seeds!(required_hook, 255)]
         );
         msg!("invoke result: {:?}", result);
     }

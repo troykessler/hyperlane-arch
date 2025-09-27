@@ -179,7 +179,7 @@ mod tests {
         println!("\n--- CREATE MERKLE TREE HOOK ---\n");
 
         let (_, merkle_tree_hook_id, _) = generate_new_keypair(config.network);
-        let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(&["hyperlane-merkle-tree-hook-".as_bytes(), &mailbox_id.0], &mailbox_program_pubkey);
+        let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(&["hyperlane-merkle-tree-hook-".as_bytes(), &merkle_tree_hook_id.0], &merkle_tree_hook_program_pubkey);
 
         println!("Merkle Tree Hook ID: {}", merkle_tree_hook_id);
         println!("Merkle Tree Hook Pubkey: {}", merkle_tree_hook_pubkey.to_string());
@@ -193,7 +193,7 @@ mod tests {
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
-                    program_id: merkle_tree_hook_pubkey,
+                    program_id: merkle_tree_hook_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(merkle_tree_hook_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
@@ -291,6 +291,8 @@ mod tests {
 
         // --- DISPATCH ---
         println!("\n--- DISPATCH ---\n");
+
+        println!("MERKLE TREE HOOK PDA: {}", merkle_tree_hook_pubkey.to_string());
 
         let instruction_data = borsh::to_vec(&MailboxInstruction::Dispatch(ReqDispatch {
             destination_domain: 4321,

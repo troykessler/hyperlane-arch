@@ -1,4 +1,5 @@
 use arch_program::account::AccountInfo;
+use arch_program::msg;
 use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
@@ -13,7 +14,7 @@ pub struct MerkleTreeHook {
     /// The id of the merkle tree hook.
     pub merkle_tree_hook_id: Bytes32,
     /// The merkle tree object.
-    pub merkle_tree: MerkleTree,
+    pub merkle_tree: Bytes32,
     /// The parent mailbox program.
     pub parent: Pubkey,
     /// The bump seed of the merkle tree hook PDA.
@@ -26,7 +27,7 @@ impl SizedData for MerkleTreeHook {
         // 32 * 32 byte merkle tree
         // 32 byte parent
         // 1 byte bump seed
-        32 + 1024 + 32 + 1
+        32 + 32 + 32 + 1 // TODO: 1024 is incorrect, double for now
     }
 }
 
@@ -74,6 +75,8 @@ impl MerkleTreeHook {
             merkle_tree_hook_pda_seeds!(merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump),
             program_id,
         )?;
+        msg!("deriving pda {:?} from id: {:?} bump: {:?} program_id: {:?}", merkle_tree_hook_account_info.key, merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump, program_id);
+        msg!("{} {}", merkle_tree_hook_account_info.key, expected_inbox_key);
         if merkle_tree_hook_account_info.key != &expected_inbox_key {
             return Err(ProgramError::InvalidArgument);
         }
