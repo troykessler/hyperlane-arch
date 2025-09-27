@@ -8,12 +8,13 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
+use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqSetRequiredHook {
     /// The new required hook of the Mailbox.
-    pub required_hook: Pubkey,
+    pub required_hook: Bytes32,
 }
 
 /// Sets the default hook for the Mailbox.

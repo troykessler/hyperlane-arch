@@ -8,7 +8,7 @@ use arch_program::{
 use arch_program::log::sol_log_data;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
-use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook};
+use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook, MerkleTreeHookAccount};
 use hyperlane_arch_utils::message::{HyperlaneMessage};
 use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
 
@@ -31,6 +31,7 @@ pub fn post_dispatch(
     accounts: &[AccountInfo],
     req: ReqPostDispatch,
 ) -> ProgramResult {
+    msg!("hit merkle tree hook");
     let account_iter = &mut accounts.iter();
 
     // Account 0: Merkle Tree Hook PDA account.
@@ -53,6 +54,8 @@ pub fn post_dispatch(
 
     let index = merkle_tree_hook.merkle_tree.count() as u32;
     merkle_tree_hook.merkle_tree.insert(id.into());
+
+    MerkleTreeHookAccount::from(merkle_tree_hook).store(merkle_tree_hook_info, false)?;
 
     sol_log_data(&borsh::to_vec(&InsertedIntoTreeEvent {
         id,

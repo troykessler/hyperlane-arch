@@ -8,12 +8,13 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
+use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqSetDefaultIsm {
     /// The new default ISM of the Mailbox.
-    pub default_ism: Pubkey,
+    pub default_ism: Bytes32,
 }
 
 /// Sets the default ISM for the Mailbox.

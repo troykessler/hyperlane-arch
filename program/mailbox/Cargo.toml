@@ -10,6 +10,7 @@ no-entrypoint = []
 arch_program = "0.5.12"
 borsh = { version = "1.5.7", features = ["derive"] }
 hyperlane_arch_utils = { path="../utils" }
+hyperlane_arch_merkle_tree_hook = { path="../hooks/merkle_tree_hook", features = ["no-entrypoint"] }
 
 [lib]
 crate-type = ["cdylib", "lib"]

@@ -14,17 +14,24 @@ mod tests {
     use hyperlane_arch_mailbox::instructions::set_default_hook::ReqSetDefaultHook;
     use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
     use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
+    use hyperlane_arch_mailbox::instructions::dispatch::ReqDispatch;
     use hyperlane_arch_mailbox::processor::MailboxInstruction;
+    use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
+    use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
+    use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
     use hyperlane_arch_utils::message::Bytes32;
 
     #[serial]
     #[test]
     fn test_deploy() {
+        // --- DEPLOY MAILBOX ---
+        println!("\n--- DEPLOY MAILBOX ---\n");
+
         let config = Config::localnet();
         let client = ArchRpcClient::new(&config);
 
-        let (program_keypair, _) =
-            with_secret_key_file(".program.json").expect("getting caller info should not fail");
+        let (mailbox_program_keypair, _) =
+            with_secret_key_file(".mailbox_program.json").expect("getting caller info should not fail");
 
         let (authority_keypair, authority_pubkey, _) = generate_new_keypair(config.network);
 
@@ -34,33 +41,70 @@ mod tests {
 
         let deployer = ProgramDeployer::new(&config);
 
-        let program_pubkey = deployer
+        let mailbox_program_pubkey = deployer
             .try_deploy_program(
-                "Hello World Program".to_string(),
-                program_keypair,
+                "Mailbox Program".to_string(),
+                mailbox_program_keypair,
                 authority_keypair,
-                &"../mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so".to_string(),
+                &"../mailbox/target/sbpf-solana-solana/release/hyperlane_arch_mailbox.so".to_string(),
             )
             .unwrap();
 
         let program_account_info = client
-            .read_account_info(program_pubkey)
+            .read_account_info(mailbox_program_pubkey)
             .expect("read account info should not fail");
 
-        let elf = fs::read("../mailbox/target/sbpf-solana-solana/release/hyperlane_arch.so")
+        let elf = fs::read("../mailbox/target/sbpf-solana-solana/release/hyperlane_arch_mailbox.so")
             .expect("elf path should be available");
 
         assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
 
         assert!(program_account_info.is_executable);
 
-        println!("Program Pubkey: {}", program_pubkey.to_string());
+        println!("Mailbox Program Pubkey: {}", mailbox_program_pubkey.to_string());
+
+        // --- DEPLOY MERKLE TREE HOOK ---
+        println!("\n--- DEPLOY MERKLE TREE HOOK ---\n");
+
+        let config = Config::localnet();
+        let client = ArchRpcClient::new(&config);
+
+        let (merkle_tree_hook_program_keypair, _) =
+            with_secret_key_file(".merkle_tree_hook_program.json").expect("getting caller info should not fail");
+
+        client
+            .create_and_fund_account_with_faucet(&authority_keypair)
+            .unwrap();
+
+        let deployer = ProgramDeployer::new(&config);
+
+        let merkle_tree_hook_program_pubkey = deployer
+            .try_deploy_program(
+                "Merkle Tree Hook Program".to_string(),
+                merkle_tree_hook_program_keypair,
+                authority_keypair,
+                &"../hooks/merkle_tree_hook/target/sbpf-solana-solana/release/hyperlane_arch_merkle_tree_hook.so".to_string(),
+            )
+            .unwrap();
+
+        let program_account_info = client
+            .read_account_info(merkle_tree_hook_program_pubkey)
+            .expect("read account info should not fail");
+
+        let elf = fs::read("../hooks/merkle_tree_hook/target/sbpf-solana-solana/release/hyperlane_arch_merkle_tree_hook.so")
+            .expect("elf path should be available");
+
+        assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
+
+        assert!(program_account_info.is_executable);
+
+        println!("Merkle Tree Hook Program Pubkey: {}", merkle_tree_hook_program_pubkey.to_string());
 
         // --- CREATE MAILBOX ---
         println!("\n--- CREATE MAILBOX ---\n");
 
         let (_, mailbox_id, _) = generate_new_keypair(config.network);
-        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox-".as_bytes(), &mailbox_id.0], &program_pubkey);
+        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(&["hyperlane-mailbox-".as_bytes(), &mailbox_id.0], &mailbox_program_pubkey);
 
         println!("Mailbox ID: {}", mailbox_id);
         println!("Mailbox Pubkey: {}", mailbox_pubkey.to_string());
@@ -74,7 +118,7 @@ mod tests {
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
-                    program_id: program_pubkey,
+                    program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
@@ -100,16 +144,16 @@ mod tests {
         // --- SET DEFAULT ISM ---
         println!("\n--- SET DEFAULT ISM ---\n");
 
-        let (_, default_ism_pubkey, _) = generate_new_keypair(config.network);
+        let (_, default_ism_id, _) = generate_new_keypair(config.network);
 
         let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm(ReqSetDefaultIsm {
-            default_ism: default_ism_pubkey,
+            default_ism: Bytes32::from(default_ism_id),
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
-                    program_id: program_pubkey,
+                    program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
@@ -131,19 +175,60 @@ mod tests {
 
         println!("Created set default ism transaction: {}", txid.to_string());
 
-        // --- SET DEFAULT HOOK ---
-        println!("\n--- SET DEFAULT HOOK ---\n");
+        // --- CREATE MERKLE TREE HOOK ---
+        println!("\n--- CREATE MERKLE TREE HOOK ---\n");
 
-        let (_, default_hook_pubkey, _) = generate_new_keypair(config.network);
+        let (_, merkle_tree_hook_id, _) = generate_new_keypair(config.network);
+        let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(&["hyperlane-merkle-tree-hook-".as_bytes(), &mailbox_id.0], &mailbox_program_pubkey);
 
-        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultHook(ReqSetDefaultHook {
-            default_hook: default_hook_pubkey,
+        println!("Merkle Tree Hook ID: {}", merkle_tree_hook_id);
+        println!("Merkle Tree Hook Pubkey: {}", merkle_tree_hook_pubkey.to_string());
+        println!("Merkle Tree Hook bump: {}", merkle_tree_hook_bump);
+
+        let instruction_data = borsh::to_vec(&MerkleTreeHookInstruction::Create(ReqMerkleTreeHookCreate {
+            merkle_tree_hook_id: Bytes32::from(merkle_tree_hook_id),
+            parent: mailbox_program_pubkey,
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
-                    program_id: program_pubkey,
+                    program_id: merkle_tree_hook_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(merkle_tree_hook_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created merkle tree hook transaction: {}", txid.to_string());
+
+        // --- SET DEFAULT HOOK ---
+        println!("\n--- SET DEFAULT HOOK ---\n");
+
+        let (_, default_hook_id, _) = generate_new_keypair(config.network);
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultHook(ReqSetDefaultHook {
+            default_hook: Bytes32::from(default_hook_id),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
@@ -168,16 +253,14 @@ mod tests {
         // --- SET REQUIRED HOOK ---
         println!("\n--- SET REQUIRED HOOK ---\n");
 
-        let (_, required_hook_pubkey, _) = generate_new_keypair(config.network);
-
         let instruction_data = borsh::to_vec(&MailboxInstruction::SetRequiredHook(ReqSetRequiredHook {
-            required_hook: required_hook_pubkey,
+            required_hook: Bytes32::from(merkle_tree_hook_id),
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
-                    program_id: program_pubkey,
+                    program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
@@ -203,6 +286,45 @@ mod tests {
         println!("\n--- TEST READ ---\n");
 
         let mailbox_info = client.read_account_info(mailbox_pubkey).unwrap();
-        println!("mailbox_info data: {:?}", mailbox_info.data);
+        let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap();
+        println!("mailbox_data: {:?}", mailbox_data);
+
+        // --- DISPATCH ---
+        println!("\n--- DISPATCH ---\n");
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Dispatch(ReqDispatch {
+            destination_domain: 4321,
+            recipient_address: Bytes32::from(authority_pubkey),
+            message_body: Bytes32::default().as_ref().to_vec(),
+            hook: None,
+            hook_metadata: None,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: mailbox_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(merkle_tree_hook_program_pubkey, false),
+                        AccountMeta::new(merkle_tree_hook_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created dispatch transaction: {}", txid.to_string());
     }
 }

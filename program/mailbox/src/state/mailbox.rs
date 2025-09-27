@@ -17,11 +17,11 @@ pub struct Mailbox {
     pub nonce: u32,
 
     /// The default ISM.
-    pub default_ism: Option<Pubkey>,
+    pub default_ism: Option<Bytes32>,
     /// The default Hook.
-    pub default_hook: Option<Pubkey>,
+    pub default_hook: Option<Bytes32>,
     /// The required Hook.
-    pub required_hook: Option<Pubkey>,
+    pub required_hook: Option<Bytes32>,
 
     /// Latest dispatched message, used for auth in hooks
     pub latest_dispatched_message: Bytes32,
