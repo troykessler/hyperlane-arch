@@ -26,10 +26,11 @@ pub struct MessageIdMultisigIsm {
 impl SizedData for MessageIdMultisigIsm {
     fn size(&self) -> usize {
         // 32 byte message_id_multisig_ism_id
-        // num of validators * 20 bytes
+        // 4 + (space(T) * amount) validators
         // 8 byte threshold
+        // 8 byte module_type
         // 1 byte bump seed
-        32 + (self.validators.len() * 20) + 8 + 1
+        32 + 4 + (20 * self.validators.len()) + 8 + 8 + 1
     }
 }
 

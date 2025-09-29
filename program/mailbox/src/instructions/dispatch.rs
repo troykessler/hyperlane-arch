@@ -16,7 +16,7 @@ use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
 use crate::state::mailbox::{DispatchEvent, DispatchIdEvent, Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
-use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
+use hyperlane_arch_utils::metadata::StandardHookMetadata;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]

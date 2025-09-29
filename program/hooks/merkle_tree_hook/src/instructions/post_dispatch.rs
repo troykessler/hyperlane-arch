@@ -10,7 +10,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook, MerkleTreeHookAccount};
 use hyperlane_arch_utils::message::{HyperlaneMessage};
-use hyperlane_arch_utils::standard_hook::StandardHookMetadata;
+use hyperlane_arch_utils::metadata::StandardHookMetadata;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]

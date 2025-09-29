@@ -27,9 +27,10 @@ impl SizedData for MerkleTreeHook {
     fn size(&self) -> usize {
         // 32 byte merkle_tree_hook_id
         // (32 * 32) + 8 byte merkle tree
+        // 8 byte hook type
         // 32 byte parent
         // 1 byte bump seed
-        32 + 1024 + 8 + 32 + 1
+        32 + 1024 + 8 + 8 + 32 + 1
     }
 }
 
