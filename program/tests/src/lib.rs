@@ -26,14 +26,13 @@ mod tests {
     #[serial]
     #[test]
     fn test_deploy() {
-        // --- DEPLOY MAILBOX ---
-        println!("\n--- DEPLOY MAILBOX ---\n");
-
         let config = Config::localnet();
         let client = ArchRpcClient::new(&config);
 
-        let (mailbox_program_keypair, _) =
-            with_secret_key_file(".mailbox_program.json").expect("getting caller info should not fail");
+        // --- DEPLOY MAILBOX ---
+        println!("\n--- DEPLOY MAILBOX ---\n");
+
+        let (mailbox_program_keypair, _, _) = generate_new_keypair(config.network);
 
         let (authority_keypair, authority_pubkey, _) = generate_new_keypair(config.network);
 
@@ -68,11 +67,7 @@ mod tests {
         // --- DEPLOY MERKLE TREE HOOK ---
         println!("\n--- DEPLOY MERKLE TREE HOOK ---\n");
 
-        let config = Config::localnet();
-        let client = ArchRpcClient::new(&config);
-
-        let (merkle_tree_hook_program_keypair, _) =
-            with_secret_key_file(".merkle_tree_hook_program.json").expect("getting caller info should not fail");
+        let (merkle_tree_hook_program_keypair, _, _) = generate_new_keypair(config.network);
 
         client
             .create_and_fund_account_with_faucet(&authority_keypair)
@@ -105,11 +100,7 @@ mod tests {
         // --- DEPLOY NOOP ISM ---
         println!("\n--- DEPLOY NOOP ISM ---\n");
 
-        let config = Config::localnet();
-        let client = ArchRpcClient::new(&config);
-
-        let (noop_ism_program_keypair, _) =
-            with_secret_key_file(".noop_ism_program.json").expect("getting caller info should not fail");
+        let (noop_ism_program_keypair, _, _) = generate_new_keypair(config.network);
 
         client
             .create_and_fund_account_with_faucet(&authority_keypair)

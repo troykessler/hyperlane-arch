@@ -5,6 +5,7 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program::set_return_data;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{NoopIsmError};
 use hyperlane_arch_utils::message::HyperlaneMessage;
@@ -46,6 +47,8 @@ pub fn verify(
     }
 
     let message: HyperlaneMessage = req.message.into();
+
+    set_return_data(borsh::to_vec(&true)?.as_slice());
 
     msg!("Verified message {:x?}", message.id());
     Ok(())
