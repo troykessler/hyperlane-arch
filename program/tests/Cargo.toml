@@ -10,6 +10,7 @@ borsh = "1.5.7"
 hyperlane_arch_utils = { path="../utils" }
 hyperlane_arch_mailbox = { path="../mailbox", features = ["no-entrypoint"] }
 hyperlane_arch_merkle_tree_hook = { path="../hooks/merkle_tree_hook", features = ["no-entrypoint"] }
+hyperlane_arch_noop_ism = { path="../isms/noop_ism", features = ["no-entrypoint"] }
 
 [dev-dependencies]
 serial_test = "3.2.0"

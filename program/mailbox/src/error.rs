@@ -15,6 +15,10 @@ pub enum MailboxError {
     InvalidAccount,
     /// Insufficient fees provided
     InsufficientFees,
+    /// Destination domain does not match local domain
+    InvalidDomain,
+    /// Message version is invalid
+    InvalidMessageVersion,
 }
 
 impl From<MailboxError> for ProgramError {
@@ -25,6 +29,8 @@ impl From<MailboxError> for ProgramError {
             MailboxError::UninitializedAccount => 1003,
             MailboxError::InvalidAccount => 1004,
             MailboxError::InsufficientFees => 1005,
+            MailboxError::InvalidDomain => 1006,
+            MailboxError::InvalidMessageVersion => 1007,
         })
     }
 }

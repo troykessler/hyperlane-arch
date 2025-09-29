@@ -19,6 +19,8 @@ mod tests {
     use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
+    use hyperlane_arch_noop_ism::instructions::create::ReqCreate as ReqNoopIsmCreate;
+    use hyperlane_arch_noop_ism::processor::NoopIsmInstruction;
     use hyperlane_arch_utils::message::Bytes32;
 
     #[serial]
@@ -100,6 +102,43 @@ mod tests {
 
         println!("Merkle Tree Hook Program Pubkey: {}", merkle_tree_hook_program_pubkey.to_string());
 
+        // --- DEPLOY NOOP ISM ---
+        println!("\n--- DEPLOY NOOP ISM ---\n");
+
+        let config = Config::localnet();
+        let client = ArchRpcClient::new(&config);
+
+        let (noop_ism_program_keypair, _) =
+            with_secret_key_file(".noop_ism_program.json").expect("getting caller info should not fail");
+
+        client
+            .create_and_fund_account_with_faucet(&authority_keypair)
+            .unwrap();
+
+        let deployer = ProgramDeployer::new(&config);
+
+        let noop_ism_program_pubkey = deployer
+            .try_deploy_program(
+                "Noop ISM Program".to_string(),
+                noop_ism_program_keypair,
+                authority_keypair,
+                &"../isms/noop_ism/target/sbpf-solana-solana/release/hyperlane_arch_noop_ism.so".to_string(),
+            )
+            .unwrap();
+
+        let program_account_info = client
+            .read_account_info(noop_ism_program_pubkey)
+            .expect("read account info should not fail");
+
+        let elf = fs::read("../isms/noop_ism/target/sbpf-solana-solana/release/hyperlane_arch_noop_ism.so")
+            .expect("elf path should be available");
+
+        assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
+
+        assert!(program_account_info.is_executable);
+
+        println!("Noop ISM Pubkey: {}", noop_ism_program_pubkey.to_string());
+
         // --- CREATE MAILBOX ---
         println!("\n--- CREATE MAILBOX ---\n");
 
@@ -141,13 +180,51 @@ mod tests {
 
         println!("Created mailbox transaction: {}", txid.to_string());
 
+        // --- CREATE NOOP ISM ---
+        println!("\n--- CREATE NOOP ISM ---\n");
+
+        let (_, noop_ism_id, _) = generate_new_keypair(config.network);
+        let (noop_ism_pubkey, noop_ism_bump) = Pubkey::find_program_address(&["hyperlane-noop-ism-".as_bytes(), &noop_ism_id.0], &noop_ism_program_pubkey);
+
+        println!("Noop ISM ID: {}", noop_ism_id);
+        println!("Noop ISM Pubkey: {}", noop_ism_pubkey.to_string());
+        println!("Noop ISM bump: {}", noop_ism_bump);
+
+        let instruction_data = borsh::to_vec(&NoopIsmInstruction::Create(ReqNoopIsmCreate {
+            noop_ism_id: Bytes32::from(noop_ism_id),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: noop_ism_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(noop_ism_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created noop ism transaction: {}", txid.to_string());
+
         // --- SET DEFAULT ISM ---
         println!("\n--- SET DEFAULT ISM ---\n");
 
-        let (_, default_ism_id, _) = generate_new_keypair(config.network);
-
         let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm(ReqSetDefaultIsm {
-            default_ism: Bytes32::from(default_ism_id),
+            default_ism: Bytes32::from(noop_ism_id),
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(

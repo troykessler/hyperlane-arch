@@ -1015,6 +1015,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyperlane_arch_noop_ism"
+version = "0.1.0"
+dependencies = [
+ "arch_program",
+ "borsh",
+ "hyperlane_arch_utils",
+]
+
+[[package]]
 name = "hyperlane_arch_test"
 version = "0.1.0"
 dependencies = [
@@ -1023,6 +1032,7 @@ dependencies = [
  "borsh",
  "hyperlane_arch_mailbox",
  "hyperlane_arch_merkle_tree_hook",
+ "hyperlane_arch_noop_ism",
  "hyperlane_arch_utils",
  "serial_test",
 ]

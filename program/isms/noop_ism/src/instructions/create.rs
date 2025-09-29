@@ -8,7 +8,6 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{NoopIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
-use hyperlane_arch_utils::eth::EthAddress;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
 use crate::noop_ism_pda_seeds;
