@@ -6,11 +6,25 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
-use hyperlane_arch_utils::message::{HyperlaneMessage, MESSAGE_VERSION};
+use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, MESSAGE_VERSION};
 use crate::error::MailboxError;
 use crate::{processed_message_pda_seeds};
 use crate::state::mailbox::Mailbox;
 use crate::state::processed_message::{ProcessedMessage, ProcessedMessageAccount};
+
+#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+pub struct ProcessIdEvent {
+    pub message_id: Bytes32,
+    pub sequence: u32,
+}
+
+#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+pub struct ProcessEvent {
+    pub origin: u32,
+    pub sender: Bytes32,
+    pub recipient: Bytes32,
+    pub sequence: u32,
+}
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -83,11 +97,14 @@ pub fn process(
         processed_message_account.size(),
         program_id,
         system_program_info,
-        mailbox_info,
+        processed_message_info,
         processed_message_pda_seeds!(message_id, processed_message_bump),
     )?;
 
     processed_message_account.store(processed_message_info, false)?;
+
+    // TODO: get recipient ism from recipient address
+    // let recipient_ism = mailbox.default_ism;
 
     msg!("Mailbox processes message id {:x?}", message_id);
     Ok(())

@@ -3,7 +3,7 @@
 mod tests {
     use arch_program::bpf_loader::LoaderState;
 
-    use arch_sdk::{build_and_sign_transaction, generate_new_keypair, with_secret_key_file, ArchRpcClient, Config, ProgramDeployer, Status};
+    use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
     use serial_test::serial;
 
     use std::fs;
@@ -11,6 +11,7 @@ mod tests {
     use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
     use hyperlane_arch_mailbox::instructions::create::ReqCreate;
+    use hyperlane_arch_mailbox::instructions::process::ReqProcess;
     use hyperlane_arch_mailbox::instructions::set_default_hook::ReqSetDefaultHook;
     use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
     use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
@@ -19,9 +20,8 @@ mod tests {
     use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
-    use hyperlane_arch_noop_ism::instructions::create::ReqCreate as ReqNoopIsmCreate;
-    use hyperlane_arch_noop_ism::processor::NoopIsmInstruction;
-    use hyperlane_arch_utils::message::Bytes32;
+    use hyperlane_arch_utils::interfaces::{IsmInstruction, ReqIsmCreate};
+    use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, RawHyperlaneMessage};
 
     #[serial]
     #[test]
@@ -181,8 +181,8 @@ mod tests {
         println!("Noop ISM Pubkey: {}", noop_ism_pubkey.to_string());
         println!("Noop ISM bump: {}", noop_ism_bump);
 
-        let instruction_data = borsh::to_vec(&NoopIsmInstruction::Create(ReqNoopIsmCreate {
-            noop_ism_id: Bytes32::from(noop_ism_id),
+        let instruction_data = borsh::to_vec(&IsmInstruction::Create(ReqIsmCreate {
+            ism_id: Bytes32::from(noop_ism_id),
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
@@ -360,8 +360,6 @@ mod tests {
         // --- DISPATCH ---
         println!("\n--- DISPATCH ---\n");
 
-        println!("MERKLE TREE HOOK PDA: {}", merkle_tree_hook_pubkey.to_string());
-
         let instruction_data = borsh::to_vec(&MailboxInstruction::Dispatch(ReqDispatch {
             destination_domain: 4321,
             recipient_address: Bytes32::from(authority_pubkey),
@@ -396,5 +394,55 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created dispatch transaction: {}", txid.to_string());
+
+        // --- PROCESS ---
+        println!("\n--- PROCESS ---\n");
+
+        let message = HyperlaneMessage::new(
+            1,
+            4321,
+            Bytes32::default(),
+            1234,
+            Bytes32::default(),
+            Bytes32::default().as_ref().to_vec()
+        );
+
+        let (processed_message_pubkey, processed_message_bump) = Pubkey::find_program_address(&["hyperlane-processed-message-".as_bytes(), message.id().as_ref()], &mailbox_program_pubkey);
+
+        println!("Processed Message ID: {:x?}", message.id());
+        println!("Processed Message Pubkey: {}", processed_message_pubkey.to_string());
+        println!("Processed Message bump: {}", processed_message_bump);
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Process(ReqProcess {
+            metadata: Bytes32::default().as_ref().to_vec(),
+            raw_message: RawHyperlaneMessage::from(message),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: mailbox_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(processed_message_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created process transaction: {}", txid.to_string());
     }
 }

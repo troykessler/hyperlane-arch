@@ -107,17 +107,3 @@ impl AccessControl for Mailbox {
         Ok(())
     }
 }
-
-#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
-pub struct DispatchIdEvent {
-    pub message_id: Bytes32,
-    pub sequence: u32,
-}
-
-#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
-pub struct DispatchEvent {
-    pub destination: u32,
-    pub recipient: Bytes32,
-    pub message: Vec<u8>,
-    pub sequence: u32,
-}

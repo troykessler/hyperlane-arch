@@ -13,10 +13,24 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_merkle_tree_hook::instructions::post_dispatch::ReqPostDispatch;
 use hyperlane_arch_merkle_tree_hook::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
-use crate::state::mailbox::{DispatchEvent, DispatchIdEvent, Mailbox, MailboxAccount};
+use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
 use hyperlane_arch_utils::metadata::StandardHookMetadata;
+
+#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+pub struct DispatchIdEvent {
+    pub message_id: Bytes32,
+    pub sequence: u32,
+}
+
+#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+pub struct DispatchEvent {
+    pub destination: u32,
+    pub recipient: Bytes32,
+    pub message: Vec<u8>,
+    pub sequence: u32,
+}
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]

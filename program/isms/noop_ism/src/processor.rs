@@ -3,26 +3,20 @@ use arch_program::{
     entrypoint::{ProgramResult},
     pubkey::Pubkey,
 };
-use borsh::{BorshDeserialize, BorshSerialize};
-use crate::instructions::create::{ReqCreate, create};
-use crate::instructions::verify::{verify, ReqVerify};
-
-/// Instructions that can be performed on the Merkle Tree Hook
-#[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
-pub enum NoopIsmInstruction {
-    Create(ReqCreate),
-    Verify(ReqVerify),
-}
+use hyperlane_arch_utils::interfaces::IsmInstruction;
+use borsh::BorshDeserialize;
+use crate::instructions::create::{create};
+use crate::instructions::verify::{verify};
 
 pub fn process_instruction(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
     instruction_data: &[u8],
 ) -> ProgramResult {
-    let instruction = NoopIsmInstruction::try_from_slice(instruction_data)?;
+    let instruction = IsmInstruction::try_from_slice(instruction_data)?;
 
     match instruction {
-        NoopIsmInstruction::Create(req) => create(program_id, accounts, req),
-        NoopIsmInstruction::Verify(req) => verify(program_id, accounts, req),
+        IsmInstruction::Create(req) => create(program_id, accounts, req),
+        IsmInstruction::Verify(req) => verify(program_id, accounts, req),
     }
 }

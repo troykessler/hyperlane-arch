@@ -6,19 +6,10 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use arch_program::program::set_return_data;
-use borsh::{BorshDeserialize, BorshSerialize};
+use hyperlane_arch_utils::interfaces::ReqIsmVerify;
 use crate::error::{NoopIsmError};
 use hyperlane_arch_utils::message::HyperlaneMessage;
 use crate::state::noop_ism::{NoopIsm};
-
-/// Instruction data for the Initialize instruction.
-#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct ReqVerify {
-    /// The metadata.
-    pub metadata: Vec<u8>,
-    /// The raw message.
-    pub message: Vec<u8>,
-}
 
 /// Verifies the hyperlane message against the ISM
 ///
@@ -28,7 +19,7 @@ pub struct ReqVerify {
 pub fn verify(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    req: ReqVerify,
+    req: ReqIsmVerify,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
