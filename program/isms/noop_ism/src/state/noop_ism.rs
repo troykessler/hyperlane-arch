@@ -21,8 +21,9 @@ pub struct NoopIsm {
 impl SizedData for NoopIsm {
     fn size(&self) -> usize {
         // 32 byte noop_ism_id
+        // 8 byte module_type
         // 1 byte bump seed
-        32 + 1
+        32 + 8 + 1
     }
 }
 
