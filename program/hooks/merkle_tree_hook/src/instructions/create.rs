@@ -10,6 +10,7 @@ use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{MerkleTreeHook, MerkleTreeHookAccount};
 use crate::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::types::HookTypes;
 use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
 
@@ -56,6 +57,7 @@ pub fn create(
     let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
         merkle_tree_hook_id: req.merkle_tree_hook_id,
         parent: req.parent,
+        hook_type: HookTypes::MERKLETREE,
         merkle_tree: MerkleTree::default(),
         bump: merkle_tree_hook_bump,
     });
@@ -68,8 +70,6 @@ pub fn create(
         merkle_tree_hook_info,
         merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id, merkle_tree_hook_bump),
     )?;
-
-    msg!("hit");
 
     merkle_tree_hook_account.store(merkle_tree_hook_info, false)?;
 

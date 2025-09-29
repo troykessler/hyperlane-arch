@@ -1,5 +1,8 @@
 program/mailbox/target
 program/hooks/merkle_tree_hook/target
+program/isms/message_id_multisig_ism/target
+program/isms/merkle_root_multisig_ism/target
+program/isms/noop_ism/target
 program/tests/target
 program/tests/.program.json
 program/utils/target
