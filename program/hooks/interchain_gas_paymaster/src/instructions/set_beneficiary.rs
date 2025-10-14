@@ -9,7 +9,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster, InterchainGasPaymasterAccount};
 use hyperlane_arch_utils::accounts::{AccessControl};
 
-/// Instruction data for the Initialize instruction.
+/// Instruction data for the set beneficiary instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqSetBeneficiary {
     /// The beneficiary that can receive native tokens paid into this program.

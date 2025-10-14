@@ -6,12 +6,14 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::instructions::create::{ReqCreate, create};
 use crate::instructions::set_beneficiary::{set_beneficiary, ReqSetBeneficiary};
+use crate::instructions::set_destination_gas_configs::{set_destination_gas_configs, ReqSetDestinationGasConfigs};
 
 /// Instructions that can be performed on the Interchain Gas Paymaster
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum InterchainGasPaymasterInstruction {
     Create(ReqCreate),
-    SetBeneficiary(ReqSetBeneficiary)
+    SetBeneficiary(ReqSetBeneficiary),
+    SetDestinationGasConfigs(ReqSetDestinationGasConfigs)
 }
 
 pub fn process_instruction(
@@ -24,5 +26,6 @@ pub fn process_instruction(
     match instruction {
         InterchainGasPaymasterInstruction::Create(req) => create(program_id, accounts, req),
         InterchainGasPaymasterInstruction::SetBeneficiary(req) => set_beneficiary(program_id, accounts, req),
+        InterchainGasPaymasterInstruction::SetDestinationGasConfigs(req) => set_destination_gas_configs(program_id, accounts, req),
     }
 }
