@@ -1,0 +1,25 @@
+use arch_program::{
+    account::AccountInfo,
+    entrypoint::{ProgramResult},
+    pubkey::Pubkey,
+};
+use borsh::{BorshDeserialize, BorshSerialize};
+use crate::instructions::create::{ReqCreate, create};
+
+/// Instructions that can be performed on the Interchain Gas Paymaster
+#[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
+pub enum InterchainGasPaymasterInstruction {
+    Create(ReqCreate),
+}
+
+pub fn process_instruction(
+    program_id: &Pubkey,
+    accounts: &[AccountInfo],
+    instruction_data: &[u8],
+) -> ProgramResult {
+    let instruction = InterchainGasPaymasterInstruction::try_from_slice(instruction_data)?;
+
+    match instruction {
+        InterchainGasPaymasterInstruction::Create(req) => create(program_id, accounts, req),
+    }
+}
