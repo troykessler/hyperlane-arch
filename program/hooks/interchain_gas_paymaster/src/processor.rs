@@ -4,6 +4,7 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
+use crate::instructions::claim::{claim, ReqClaim};
 use crate::instructions::create::{ReqCreate, create};
 use crate::instructions::pay_for_gas::{pay_for_gas, ReqPayForGas};
 use crate::instructions::set_beneficiary::{set_beneficiary, ReqSetBeneficiary};
@@ -16,6 +17,7 @@ pub enum InterchainGasPaymasterInstruction {
     SetBeneficiary(ReqSetBeneficiary),
     SetDestinationGasConfigs(ReqSetDestinationGasConfigs),
     PayForGas(ReqPayForGas),
+    Claim(ReqClaim)
 }
 
 pub fn process_instruction(
@@ -30,5 +32,6 @@ pub fn process_instruction(
         InterchainGasPaymasterInstruction::SetBeneficiary(req) => set_beneficiary(program_id, accounts, req),
         InterchainGasPaymasterInstruction::SetDestinationGasConfigs(req) => set_destination_gas_configs(program_id, accounts, req),
         InterchainGasPaymasterInstruction::PayForGas(req) => pay_for_gas(program_id, accounts, req),
+        InterchainGasPaymasterInstruction::Claim(req) => claim(program_id, accounts, req),
     }
 }

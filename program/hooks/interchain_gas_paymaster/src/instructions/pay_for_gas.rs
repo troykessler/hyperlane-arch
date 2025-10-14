@@ -9,7 +9,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
 use crate::state::destination_gas_config::DestinationGasConfig;
-use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster};
+use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster, InterchainGasPaymasterAccount};
 
 /// Instruction data for the set beneficiary instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -34,7 +34,7 @@ pub fn pay_for_gas(
 
     // Account 0: IGP PDA account.
     let interchain_gas_paymaster_info = next_account_info(account_iter)?;
-    InterchainGasPaymaster::verify_account_and_fetch_inner(program_id, interchain_gas_paymaster_info)?;
+    let mut interchain_gas_paymaster = InterchainGasPaymaster::verify_account_and_fetch_inner(program_id, interchain_gas_paymaster_info)?;
 
     // Account 1: The payer account.
     let payer_info = next_account_info(account_iter)?;
@@ -50,6 +50,9 @@ pub fn pay_for_gas(
 
     **payer_info.try_borrow_mut_lamports()? -= quote_lamports;
     **interchain_gas_paymaster_info.try_borrow_mut_lamports()? += quote_lamports;
+
+    interchain_gas_paymaster.balance += quote_lamports;
+    InterchainGasPaymasterAccount::from(interchain_gas_paymaster).store(interchain_gas_paymaster_info, false)?;
 
     msg!("Paid for gas with {} lamports", quote_lamports);
     Ok(())

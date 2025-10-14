@@ -57,6 +57,7 @@ pub fn create(
         hook_id: req.hook_id,
         beneficiary: req.beneficiary,
         hook_type: HookTypes::INTERCHAINGASPAYMASTER,
+        balance: 0,
 
         owner: Some(*payer_info.key),
         bump: interchain_gas_paymaster_bump,

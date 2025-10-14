@@ -17,6 +17,8 @@ pub struct InterchainGasPaymaster {
     pub beneficiary: Pubkey,
     /// The type of hook.
     pub hook_type: HookTypes,
+    /// The balance of the igp account.
+    pub balance: u64,
 
     /// The owner of this program, which has privileged permissions.
     pub owner: Option<Pubkey>,
