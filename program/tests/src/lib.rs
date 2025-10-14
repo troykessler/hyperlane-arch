@@ -20,7 +20,8 @@ mod tests {
     use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
-    use hyperlane_arch_utils::interfaces::{IsmInstruction, ReqIsmCreate};
+    use hyperlane_arch_noop_ism::processor::NoopIsmInstruction;
+    use hyperlane_arch_noop_ism::instructions::create::ReqCreate as ReqNoopIsmCreate;
     use hyperlane_arch_utils::{hook_pda_seeds, ism_pda_seeds};
     use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, RawHyperlaneMessage};
 
@@ -182,7 +183,7 @@ mod tests {
         println!("Noop ISM Pubkey: {}", noop_ism_pubkey.to_string());
         println!("Noop ISM bump: {}", noop_ism_bump);
 
-        let instruction_data = borsh::to_vec(&IsmInstruction::Create(ReqIsmCreate {
+        let instruction_data = borsh::to_vec(&NoopIsmInstruction::Create(ReqNoopIsmCreate {
             ism_id: Bytes32::from(noop_ism_id),
         })).unwrap();
 

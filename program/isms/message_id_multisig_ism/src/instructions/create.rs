@@ -9,16 +9,16 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MessageIdMultisigIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::eth::EthAddress;
+use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
-use crate::message_id_multisig_ism_pda_seeds;
 use crate::state::message_id_multisig_ism::{MessageIdMultisigIsm, MessageIdMultisigIsmAccount};
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqCreate {
     /// The id of the message id multisig ism
-    pub message_id_multisig_ism_id: Bytes32,
+    pub ism_id: Bytes32,
     /// The validators of the multisig.
     pub validators: Vec<EthAddress>,
     /// The threshold of the multisig.
@@ -52,14 +52,14 @@ pub fn create(
     }
 
     let (message_id_multisig_ism_key, message_id_multisig_ism_bump) =
-        Pubkey::find_program_address(message_id_multisig_ism_pda_seeds!(req.message_id_multisig_ism_id), program_id);
+        Pubkey::find_program_address(hook_pda_seeds!(req.ism_id), program_id);
 
     assert!(message_id_multisig_ism_info.key.eq(&message_id_multisig_ism_key));
 
     assert!(req.validators.len().ge(&req.threshold));
 
     let message_id_multisig_ism_account = MessageIdMultisigIsmAccount::from(MessageIdMultisigIsm {
-        message_id_multisig_ism_id: req.message_id_multisig_ism_id,
+        message_id_multisig_ism_id: req.ism_id,
         validators: req.validators,
         threshold: req.threshold,
         module_type: IsmTypes::MessageIdMultisig,
@@ -72,7 +72,7 @@ pub fn create(
         program_id,
         system_program_info,
         message_id_multisig_ism_info,
-        message_id_multisig_ism_pda_seeds!(req.message_id_multisig_ism_id, message_id_multisig_ism_bump),
+        hook_pda_seeds!(req.ism_id, message_id_multisig_ism_bump),
     )?;
 
     message_id_multisig_ism_account.store(message_id_multisig_ism_info, false)?;

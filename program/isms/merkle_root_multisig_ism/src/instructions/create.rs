@@ -9,16 +9,16 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleRootMultisigIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::eth::EthAddress;
+use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
-use crate::merkle_root_multisig_ism_pda_seeds;
 use crate::state::merkle_root_multisig_ism::{MerkleRootMultisigIsm, MerkleRootMultisigIsmAccount};
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqCreate {
     /// The id of the merkle root multisig ism
-    pub merkle_root_multisig_ism_id: Bytes32,
+    pub ism_id: Bytes32,
     /// The validators of the multisig.
     pub validators: Vec<EthAddress>,
     /// The threshold of the multisig.
@@ -52,14 +52,14 @@ pub fn create(
     }
 
     let (merkle_root_multisig_ism_key, merkle_root_multisig_ism_bump) =
-        Pubkey::find_program_address(merkle_root_multisig_ism_pda_seeds!(req.merkle_root_multisig_ism_id), program_id);
+        Pubkey::find_program_address(ism_pda_seeds!(req.ism_id), program_id);
 
     assert!(merkle_root_multisig_ism_info.key.eq(&merkle_root_multisig_ism_key));
 
     assert!(req.validators.len().ge(&req.threshold));
 
     let merkle_root_multisig_ism_account = MerkleRootMultisigIsmAccount::from(MerkleRootMultisigIsm {
-        merkle_root_multisig_ism_id: req.merkle_root_multisig_ism_id,
+        merkle_root_multisig_ism_id: req.ism_id,
         validators: req.validators,
         threshold: req.threshold,
         module_type: IsmTypes::MerkleRootMultisig,
@@ -72,7 +72,7 @@ pub fn create(
         program_id,
         system_program_info,
         merkle_root_multisig_ism_info,
-        merkle_root_multisig_ism_pda_seeds!(req.merkle_root_multisig_ism_id, merkle_root_multisig_ism_bump),
+        ism_pda_seeds!(req.ism_id, merkle_root_multisig_ism_bump),
     )?;
 
     merkle_root_multisig_ism_account.store(merkle_root_multisig_ism_info, false)?;

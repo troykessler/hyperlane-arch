@@ -5,22 +5,13 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
-use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleRootMultisigIsmError};
 use hyperlane_arch_utils::eth::verify_multisig;
+use hyperlane_arch_utils::interfaces::ReqIsmVerify;
 use hyperlane_arch_utils::merkle::merkle_root_from_branch;
 use hyperlane_arch_utils::message::HyperlaneMessage;
 use hyperlane_arch_utils::metadata::MultisigIsmMerkleRootMetadata;
 use crate::state::merkle_root_multisig_ism::{MerkleRootMultisigIsm};
-
-/// Instruction data for the Initialize instruction.
-#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct ReqVerify {
-    /// The metadata.
-    pub metadata: Vec<u8>,
-    /// The raw message.
-    pub message: Vec<u8>,
-}
 
 /// Verifies the hyperlane message against the ISM
 ///
@@ -30,7 +21,7 @@ pub struct ReqVerify {
 pub fn verify(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    req: ReqVerify,
+    req: ReqIsmVerify,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 

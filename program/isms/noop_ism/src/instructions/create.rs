@@ -5,12 +5,19 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{NoopIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
-use hyperlane_arch_utils::interfaces::ReqIsmCreate;
 use hyperlane_arch_utils::ism_pda_seeds;
+use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
 use crate::state::noop_ism::{NoopIsm, NoopIsmAccount};
+
+#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+pub struct ReqCreate {
+    /// The id of the ism
+    pub ism_id: Bytes32,
+}
 
 /// Creates a Noop ISM.
 ///
@@ -21,7 +28,7 @@ use crate::state::noop_ism::{NoopIsm, NoopIsmAccount};
 pub fn create(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
-    req: ReqIsmCreate,
+    req: ReqCreate,
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
