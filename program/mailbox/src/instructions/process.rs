@@ -130,10 +130,6 @@ pub fn process(
         return Err(ProgramError::InvalidArgument);
     }
 
-    if !ism_info.owner.eq(ism_program_info.key) {
-        return Err(ProgramError::InvalidArgument);
-    }
-
     let result = invoke(
         &Instruction {
             program_id: ism_program_info.key.clone(),

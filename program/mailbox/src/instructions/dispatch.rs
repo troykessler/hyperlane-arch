@@ -9,12 +9,12 @@ use arch_program::{
 use arch_program::account::AccountMeta;
 use arch_program::log::{sol_log_slice};
 use arch_program::program::{invoke_signed};
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_merkle_tree_hook::instructions::post_dispatch::ReqPostDispatch;
-use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
 use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
-use hyperlane_arch_utils::hook_pda_seeds;
+use hyperlane_arch_utils::{hook_pda_seeds};
+use hyperlane_arch_utils::interfaces::{HookInstruction, ReqPostDispatch};
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
 use hyperlane_arch_utils::metadata::StandardHookMetadata;
 
@@ -46,7 +46,7 @@ pub struct ReqDispatch {
 ///
 /// Accounts:
 /// 0. The mailbox account.
-/// 1. The merkle tree hook account.
+/// 1. The hook account.
 /// 2. The owner account.
 pub fn dispatch(
     program_id: &Pubkey,
@@ -59,13 +59,16 @@ pub fn dispatch(
     let mailbox_info = next_account_info(account_iter)?;
     let mut mailbox = Mailbox::verify_account_and_fetch_inner(program_id, mailbox_info)?;
 
-    // Account 1: Merkle Tree Hook PDA account.
-    let merkle_tree_hook_info = next_account_info(account_iter)?;
+    // Account 1: Hook PDA account.
+    let hook_info = next_account_info(account_iter)?;
 
     // Account 2: The owner account.
     let owner_info = next_account_info(account_iter)?;
     // Errors if the owner account isn't correct or isn't a signer.
     mailbox.ensure_owner_signer(owner_info)?;
+
+    // Account 3: Hook program.
+    let hook_program_info = next_account_info(account_iter)?;
 
     let hyperlane_message = HyperlaneMessage::new(
         mailbox.nonce,
@@ -80,28 +83,36 @@ pub fn dispatch(
     mailbox.latest_dispatched_message = message_id;
     mailbox.nonce += 1;
 
-    // TODO: verify hook account
-
     if let Some(required_hook_id) = mailbox.required_hook {
+        // check if provided ism program is the actual owner of the provided ism pda account
+        if !hook_info.owner.eq(hook_program_info.key) {
+            return Err(ProgramError::InvalidArgument);
+        }
+
+        // check if provided ism is the actual default ism
+        let (required_hook_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(required_hook_id), hook_program_info.key);
+
+        if !hook_info.key.eq(&required_hook_pubkey) {
+            return Err(ProgramError::InvalidArgument);
+        }
+
         let result = invoke_signed(
             &Instruction {
-                program_id: merkle_tree_hook_info.owner.clone(),
-                data: borsh::to_vec(&MerkleTreeHookInstruction::PostDispatch(ReqPostDispatch {
+                program_id: hook_info.owner.clone(),
+                data: borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
                     metadata: req.hook_metadata.clone(),
                     message: hyperlane_message.clone(),
                 }))?,
                 accounts: vec![
-                    AccountMeta::new(merkle_tree_hook_info.key.clone(), false),
+                    AccountMeta::new(hook_info.key.clone(), false),
                     AccountMeta::new(owner_info.key.clone(), true),
                 ]
             },
-            &[merkle_tree_hook_info.clone(), owner_info.clone()],
+            &[hook_info.clone(), owner_info.clone()],
             &[hook_pda_seeds!(required_hook_id)]
         );
         msg!("invoke result: {:?}", result);
     }
-
-    msg!("hit3");
 
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 

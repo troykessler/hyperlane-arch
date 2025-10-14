@@ -6,20 +6,9 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use arch_program::log::sol_log_slice;
-use borsh::{BorshDeserialize, BorshSerialize};
+use hyperlane_arch_utils::interfaces::ReqPostDispatch;
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook, MerkleTreeHookAccount};
-use hyperlane_arch_utils::message::{HyperlaneMessage};
-use hyperlane_arch_utils::metadata::StandardHookMetadata;
-
-/// Instruction data for the Initialize instruction.
-#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
-pub struct ReqPostDispatch {
-    /// The hook metadata.
-    pub metadata: Option<StandardHookMetadata>,
-    /// The hyperlane message.
-    pub message: HyperlaneMessage,
-}
 
 /// Hook Post Dispatch.
 ///

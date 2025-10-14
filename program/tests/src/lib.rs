@@ -424,8 +424,10 @@ mod tests {
 
         // steps for dynamically calling ISM contract
         // fetch the defaultIsm which is the seed for the ISM pda pubkey
-        // fetch the ism program address from a registry where all program addresses are stored
+        // fetch the ism program address from ism pda pubkey owner
         // submit the accounts with the tx
+
+        let nism = client.read_account_info(noop_ism_pubkey).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
@@ -437,7 +439,7 @@ mod tests {
                         AccountMeta::new(authority_pubkey, true),
                         AccountMeta::new(Pubkey::system_program(), false),
                         AccountMeta::new(noop_ism_pubkey, false),
-                        AccountMeta::new(noop_ism_program_pubkey, false),
+                        AccountMeta::new(nism.owner, false),
                     ],
                     data: instruction_data,
                 }],
