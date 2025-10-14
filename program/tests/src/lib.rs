@@ -21,6 +21,7 @@ mod tests {
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
     use hyperlane_arch_utils::interfaces::{IsmInstruction, ReqIsmCreate};
+    use hyperlane_arch_utils::ism_pda_seeds;
     use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, RawHyperlaneMessage};
 
     #[serial]
@@ -175,7 +176,7 @@ mod tests {
         println!("\n--- CREATE NOOP ISM ---\n");
 
         let (_, noop_ism_id, _) = generate_new_keypair(config.network);
-        let (noop_ism_pubkey, noop_ism_bump) = Pubkey::find_program_address(&["hyperlane-noop-ism-".as_bytes(), &noop_ism_id.0], &noop_ism_program_pubkey);
+        let (noop_ism_pubkey, noop_ism_bump) = Pubkey::find_program_address(ism_pda_seeds!(noop_ism_id), &noop_ism_program_pubkey);
 
         println!("Noop ISM ID: {}", noop_ism_id);
         println!("Noop ISM Pubkey: {}", noop_ism_pubkey.to_string());
@@ -368,15 +369,17 @@ mod tests {
             hook_metadata: None,
         })).unwrap();
 
+        let mth = client.read_account_info(merkle_tree_hook_pubkey).unwrap();
+
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
                     program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
-                        AccountMeta::new(merkle_tree_hook_program_pubkey, false),
                         AccountMeta::new(merkle_tree_hook_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(mth.owner, false),
                     ],
                     data: instruction_data,
                 }],
@@ -418,6 +421,11 @@ mod tests {
             raw_message: RawHyperlaneMessage::from(message),
         })).unwrap();
 
+        // steps for dynamically calling ISM contract
+        // fetch the defaultIsm which is the seed for the ISM pda pubkey
+        // fetch the ism program address from a registry where all program addresses are stored
+        // submit the accounts with the tx
+
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
                 &[arch_program::instruction::Instruction {
@@ -427,6 +435,8 @@ mod tests {
                         AccountMeta::new(processed_message_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
                         AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(noop_ism_pubkey, false),
+                        AccountMeta::new(noop_ism_program_pubkey, false),
                     ],
                     data: instruction_data,
                 }],

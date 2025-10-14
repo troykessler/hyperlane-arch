@@ -8,8 +8,8 @@ use arch_program::{
 use crate::error::{NoopIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::interfaces::ReqIsmCreate;
+use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::types::IsmTypes;
-use crate::noop_ism_pda_seeds;
 use crate::state::noop_ism::{NoopIsm, NoopIsmAccount};
 
 /// Creates a Noop ISM.
@@ -39,7 +39,7 @@ pub fn create(
     }
 
     let (noop_ism_key, noop_ism_bump) =
-        Pubkey::find_program_address(noop_ism_pda_seeds!(req.ism_id), program_id);
+        Pubkey::find_program_address(ism_pda_seeds!(req.ism_id), program_id);
 
     assert!(noop_ism_info.key.eq(&noop_ism_key));
 
@@ -55,7 +55,7 @@ pub fn create(
         program_id,
         system_program_info,
         noop_ism_info,
-        noop_ism_pda_seeds!(req.ism_id, noop_ism_bump),
+        ism_pda_seeds!(req.ism_id, noop_ism_bump),
     )?;
 
     noop_ism_account.store(noop_ism_info, false)?;

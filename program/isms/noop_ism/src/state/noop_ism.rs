@@ -3,6 +3,7 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
+use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
 
@@ -27,35 +28,6 @@ impl SizedData for NoopIsm {
     }
 }
 
-/// PDA seeds for the Noop ISM account.
-#[macro_export]
-macro_rules! noop_ism_pda_seeds {
-    ($noop_ism_id:expr) => {{
-        &[
-            b"hyperlane",
-            b"-",
-            b"noop",
-            b"-",
-            b"ism",
-            b"-",
-            $noop_ism_id.as_ref(),
-        ]
-    }};
-
-    ($noop_ism_id:expr, $bump_seed:expr) => {{
-        &[
-            b"hyperlane",
-            b"-",
-            b"noop",
-            b"-",
-            b"ism",
-            b"-",
-            $noop_ism_id.as_ref(),
-            &[$bump_seed],
-        ]
-    }};
-}
-
 impl NoopIsm {
     /// Verifies that the given account is the canonical NoopIsm PDA and returns the deserialized inner data.
     pub fn verify_account_and_fetch_inner(
@@ -64,7 +36,7 @@ impl NoopIsm {
     ) -> Result<Self, ProgramError> {
         let noop_ism = NoopIsmAccount::fetch(&mut &noop_ism_account_info.data.borrow()[..])?.into_inner();
         let expected_inbox_key = Pubkey::create_program_address(
-            noop_ism_pda_seeds!(noop_ism.noop_ism_id, noop_ism.bump),
+            ism_pda_seeds!(noop_ism.noop_ism_id, noop_ism.bump),
             program_id,
         )?;
         if noop_ism_account_info.key != &expected_inbox_key {

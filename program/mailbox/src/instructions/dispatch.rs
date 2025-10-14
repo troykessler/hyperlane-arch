@@ -59,13 +59,10 @@ pub fn dispatch(
     let mailbox_info = next_account_info(account_iter)?;
     let mut mailbox = Mailbox::verify_account_and_fetch_inner(program_id, mailbox_info)?;
 
-    // Account 1: Merkle Tree Hook Program account.
-    let merkle_tree_hook_program_info = next_account_info(account_iter)?;
-
-    // Account 2: Merkle Tree Hook PDA account.
+    // Account 1: Merkle Tree Hook PDA account.
     let merkle_tree_hook_info = next_account_info(account_iter)?;
 
-    // Account 3: The owner account.
+    // Account 2: The owner account.
     let owner_info = next_account_info(account_iter)?;
     // Errors if the owner account isn't correct or isn't a signer.
     mailbox.ensure_owner_signer(owner_info)?;
@@ -86,7 +83,7 @@ pub fn dispatch(
     if let Some(required_hook_id) = mailbox.required_hook {
         let result = invoke_signed(
             &Instruction {
-                program_id: *merkle_tree_hook_program_info.key,
+                program_id: merkle_tree_hook_info.owner.clone(),
                 data: borsh::to_vec(&MerkleTreeHookInstruction::PostDispatch(ReqPostDispatch {
                     metadata: req.hook_metadata.clone(),
                     message: hyperlane_message.clone(),
@@ -101,6 +98,8 @@ pub fn dispatch(
         );
         msg!("invoke result: {:?}", result);
     }
+
+    msg!("hit3");
 
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
