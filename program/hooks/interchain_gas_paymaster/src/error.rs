@@ -2,7 +2,7 @@ use arch_program::{
     program_error::ProgramError,
 };
 
-/// Custom errors for the Merkle Tree Hook program
+/// Custom errors for the Interchain Gas Paymaster program
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InterchainGasPaymasterError {
     /// Only the authority can perform this operation
