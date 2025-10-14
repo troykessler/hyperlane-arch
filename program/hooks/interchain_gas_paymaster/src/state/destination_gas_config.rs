@@ -67,6 +67,8 @@ macro_rules! destination_gas_config_pda_seeds {
     }};
 }
 
+pub const EXCHANGE_RATE_SCALE: u128 = 10_000_000_000u128; // 1e10
+
 impl DestinationGasConfig {
     /// Verifies that the given account is the canonical Processed Message PDA and returns the deserialized inner data.
     pub fn verify_account_and_fetch_inner(
@@ -96,5 +98,18 @@ impl DestinationGasConfig {
             return Ok(true);
         }
         Ok(false)
+    }
+
+    pub fn verify_account_and_quote_gas_payment(program_id: &Pubkey, destination_gas_config_account_info: &AccountInfo<'_>, gas_limit: u128) -> Result<u64, ProgramError> {
+        let destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_account_info)?;
+
+        let destination_gas_cost = gas_limit * destination_gas_config.gas_oracle.gas_price;
+        let quote_lamports = destination_gas_cost * destination_gas_config.gas_oracle.token_exchange_rate / EXCHANGE_RATE_SCALE;
+
+        if quote_lamports > u64::MAX as u128 {
+            return Err(ProgramError::InvalidArgument);
+        }
+
+        Ok(quote_lamports as u64)
     }
 }

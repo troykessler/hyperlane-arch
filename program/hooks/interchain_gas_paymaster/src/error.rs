@@ -13,8 +13,8 @@ pub enum InterchainGasPaymasterError {
     UninitializedAccount,
     /// Invalid account provided
     InvalidAccount,
-    /// Insufficient fees provided
-    InsufficientFees,
+    /// Insufficient gas payment provided
+    InsufficientGasPayment,
 }
 
 impl From<InterchainGasPaymasterError> for ProgramError {
@@ -24,7 +24,7 @@ impl From<InterchainGasPaymasterError> for ProgramError {
             InterchainGasPaymasterError::InvalidInstruction => 1002,
             InterchainGasPaymasterError::UninitializedAccount => 1003,
             InterchainGasPaymasterError::InvalidAccount => 1004,
-            InterchainGasPaymasterError::InsufficientFees => 1005,
+            InterchainGasPaymasterError::InsufficientGasPayment => 1005,
         })
     }
 }

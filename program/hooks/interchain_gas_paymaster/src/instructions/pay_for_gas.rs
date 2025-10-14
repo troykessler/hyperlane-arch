@@ -1,0 +1,56 @@
+use arch_program::{
+    account::AccountInfo,
+    entrypoint::{ProgramResult},
+    msg,
+    program::{next_account_info},
+    pubkey::Pubkey,
+};
+use borsh::{BorshDeserialize, BorshSerialize};
+use hyperlane_arch_utils::message::Bytes32;
+use crate::error::InterchainGasPaymasterError;
+use crate::state::destination_gas_config::DestinationGasConfig;
+use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster};
+
+/// Instruction data for the set beneficiary instruction.
+#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+pub struct ReqPayForGas {
+    pub message_id: Bytes32,
+    pub destination_domain_id: u32,
+    pub gas_limit: u128,
+}
+
+/// Pays for gas in the Interchain Gas Paymaster.
+///
+/// Accounts:
+/// 0. The interchain gas paymaster account.
+/// 1. The payer and owner account.
+/// 2. The destination gas config account.
+pub fn pay_for_gas(
+    program_id: &Pubkey,
+    accounts: &[AccountInfo],
+    req: ReqPayForGas,
+) -> ProgramResult {
+    let account_iter = &mut accounts.iter();
+
+    // Account 0: IGP PDA account.
+    let interchain_gas_paymaster_info = next_account_info(account_iter)?;
+    InterchainGasPaymaster::verify_account_and_fetch_inner(program_id, interchain_gas_paymaster_info)?;
+
+    // Account 1: The payer account.
+    let payer_info = next_account_info(account_iter)?;
+
+    // Account 2: The destination gas config account.
+    let destination_gas_config_info = next_account_info(account_iter)?;
+
+    let quote_lamports = DestinationGasConfig::verify_account_and_quote_gas_payment(program_id, destination_gas_config_info, req.gas_limit)?;
+
+    if **payer_info.try_borrow_lamports()? < quote_lamports {
+        return Err(InterchainGasPaymasterError::InsufficientGasPayment.into());
+    }
+
+    **payer_info.try_borrow_mut_lamports()? -= quote_lamports;
+    **interchain_gas_paymaster_info.try_borrow_mut_lamports()? += quote_lamports;
+
+    msg!("Paid for gas with {} lamports", quote_lamports);
+    Ok(())
+}
