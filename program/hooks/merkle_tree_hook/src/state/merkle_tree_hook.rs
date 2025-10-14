@@ -3,6 +3,7 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
+use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::HookTypes;
@@ -34,39 +35,6 @@ impl SizedData for MerkleTreeHook {
     }
 }
 
-/// PDA seeds for the Merkle Tree Hook account.
-#[macro_export]
-macro_rules! merkle_tree_hook_pda_seeds {
-    ($merkle_tree_hook_id:expr) => {{
-        &[
-            b"hyperlane",
-            b"-",
-            b"merkle",
-            b"-",
-            b"tree",
-            b"-",
-            b"hook",
-            b"-",
-            $merkle_tree_hook_id.as_ref(),
-        ]
-    }};
-
-    ($merkle_tree_hook_id:expr, $bump_seed:expr) => {{
-        &[
-            b"hyperlane",
-            b"-",
-            b"merkle",
-            b"-",
-            b"tree",
-            b"-",
-            b"hook",
-            b"-",
-            $merkle_tree_hook_id.as_ref(),
-            &[$bump_seed],
-        ]
-    }};
-}
-
 impl MerkleTreeHook {
     /// Verifies that the given account is the canonical MerkleTreeHook PDA and returns the deserialized inner data.
     pub fn verify_account_and_fetch_inner(
@@ -75,7 +43,7 @@ impl MerkleTreeHook {
     ) -> Result<Self, ProgramError> {
         let merkle_tree_hook = MerkleTreeHookAccount::fetch(&mut &merkle_tree_hook_account_info.data.borrow()[..])?.into_inner();
         let expected_inbox_key = Pubkey::create_program_address(
-            merkle_tree_hook_pda_seeds!(merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump),
+            hook_pda_seeds!(merkle_tree_hook.merkle_tree_hook_id, merkle_tree_hook.bump),
             program_id,
         )?;
         if merkle_tree_hook_account_info.key != &expected_inbox_key {

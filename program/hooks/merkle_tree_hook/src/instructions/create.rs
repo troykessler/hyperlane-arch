@@ -8,8 +8,8 @@ use arch_program::{
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{MerkleTreeHook, MerkleTreeHookAccount};
-use crate::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::types::HookTypes;
 use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
@@ -50,7 +50,7 @@ pub fn create(
     }
 
     let (merkle_tree_hook_key, merkle_tree_hook_bump) =
-        Pubkey::find_program_address(merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id), program_id);
+        Pubkey::find_program_address(hook_pda_seeds!(req.merkle_tree_hook_id), program_id);
 
     assert!(merkle_tree_hook_info.key.eq(&merkle_tree_hook_key));
 
@@ -68,7 +68,7 @@ pub fn create(
         program_id,
         system_program_info,
         merkle_tree_hook_info,
-        merkle_tree_hook_pda_seeds!(req.merkle_tree_hook_id, merkle_tree_hook_bump),
+        hook_pda_seeds!(req.merkle_tree_hook_id, merkle_tree_hook_bump),
     )?;
 
     merkle_tree_hook_account.store(merkle_tree_hook_info, false)?;

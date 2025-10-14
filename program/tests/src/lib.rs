@@ -21,7 +21,7 @@ mod tests {
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
     use hyperlane_arch_utils::interfaces::{IsmInstruction, ReqIsmCreate};
-    use hyperlane_arch_utils::ism_pda_seeds;
+    use hyperlane_arch_utils::{hook_pda_seeds, ism_pda_seeds};
     use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, RawHyperlaneMessage};
 
     #[serial]
@@ -248,7 +248,7 @@ mod tests {
         println!("\n--- CREATE MERKLE TREE HOOK ---\n");
 
         let (_, merkle_tree_hook_id, _) = generate_new_keypair(config.network);
-        let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(&["hyperlane-merkle-tree-hook-".as_bytes(), &merkle_tree_hook_id.0], &merkle_tree_hook_program_pubkey);
+        let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(hook_pda_seeds!(merkle_tree_hook_id), &merkle_tree_hook_program_pubkey);
 
         println!("Merkle Tree Hook ID: {}", merkle_tree_hook_id);
         println!("Merkle Tree Hook Pubkey: {}", merkle_tree_hook_pubkey.to_string());

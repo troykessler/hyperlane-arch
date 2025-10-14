@@ -11,10 +11,10 @@ use arch_program::log::{sol_log_slice};
 use arch_program::program::{invoke_signed};
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_merkle_tree_hook::instructions::post_dispatch::ReqPostDispatch;
-use hyperlane_arch_merkle_tree_hook::merkle_tree_hook_pda_seeds;
 use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
 use crate::state::mailbox::{Mailbox, MailboxAccount};
 use hyperlane_arch_utils::accounts::AccessControl;
+use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
 use hyperlane_arch_utils::metadata::StandardHookMetadata;
 
@@ -80,6 +80,8 @@ pub fn dispatch(
     mailbox.latest_dispatched_message = message_id;
     mailbox.nonce += 1;
 
+    // TODO: verify hook account
+
     if let Some(required_hook_id) = mailbox.required_hook {
         let result = invoke_signed(
             &Instruction {
@@ -94,7 +96,7 @@ pub fn dispatch(
                 ]
             },
             &[merkle_tree_hook_info.clone(), owner_info.clone()],
-            &[merkle_tree_hook_pda_seeds!(required_hook_id)]
+            &[hook_pda_seeds!(required_hook_id)]
         );
         msg!("invoke result: {:?}", result);
     }
