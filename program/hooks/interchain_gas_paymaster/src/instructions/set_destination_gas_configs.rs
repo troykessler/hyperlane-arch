@@ -60,13 +60,14 @@ pub fn set_destination_gas_configs(
         let destination_gas_config_info = next_account_info(account_iter)?;
 
         let (destination_gas_config_key, destination_gas_config_bump) =
-            Pubkey::find_program_address(destination_gas_config_pda_seeds!(domain_id.to_le_bytes()), program_id);
+            Pubkey::find_program_address(destination_gas_config_pda_seeds!(interchain_gas_paymaster.hook_id, domain_id.to_le_bytes()), program_id);
 
         assert!(destination_gas_config_info.key.eq(&destination_gas_config_key));
 
         if DestinationGasConfig::verify_account_uninitialized(destination_gas_config_info)? {
             let destination_gas_config_account = DestinationGasConfigAccount::from(DestinationGasConfig {
                 domain_id,
+                hook_id: interchain_gas_paymaster.hook_id,
                 gas_oracle: GasOracle {
                     token_exchange_rate: config.gas_oracle.token_exchange_rate,
                     gas_price: config.gas_oracle.gas_price,
@@ -81,7 +82,7 @@ pub fn set_destination_gas_configs(
                 program_id,
                 system_program_info,
                 destination_gas_config_info,
-                destination_gas_config_pda_seeds!(domain_id.to_le_bytes(), destination_gas_config_bump),
+                destination_gas_config_pda_seeds!(interchain_gas_paymaster.hook_id, domain_id.to_le_bytes(), destination_gas_config_bump),
             )?;
 
             destination_gas_config_account.store(destination_gas_config_info, false)?;

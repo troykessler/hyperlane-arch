@@ -3,6 +3,7 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
+use hyperlane_arch_utils::message::Bytes32;
 use crate::state::interchain_gas_paymaster::EXCHANGE_RATE_SCALE;
 
 pub type DestinationGasConfigAccount = AccountData<DestinationGasConfig>;
@@ -17,6 +18,8 @@ pub struct GasOracle {
 pub struct DestinationGasConfig {
     /// The domain id of the destination gas config.
     pub domain_id: u32,
+    /// The id of the igp hook.
+    pub hook_id: Bytes32,
 
     pub gas_oracle: GasOracle,
     pub gas_overhead: u128,
@@ -56,7 +59,7 @@ impl Quote for DestinationGasConfig {
 /// PDA seeds for the Message account.
 #[macro_export]
 macro_rules! destination_gas_config_pda_seeds {
-    ($domain_id:expr) => {{
+    ($hook_id:expr, $domain_id:expr) => {{
         &[
             b"hyperlane",
             b"-",
@@ -65,12 +68,14 @@ macro_rules! destination_gas_config_pda_seeds {
             b"gas",
             b"-",
             b"config",
+            b"-",
+            $hook_id.as_ref(),
             b"-",
             $domain_id.as_ref(),
         ]
     }};
 
-    ($domain_id:expr, $bump_seed:expr) => {{
+    ($hook_id:expr, $domain_id:expr, $bump_seed:expr) => {{
         &[
             b"hyperlane",
             b"-",
@@ -79,6 +84,8 @@ macro_rules! destination_gas_config_pda_seeds {
             b"gas",
             b"-",
             b"config",
+            b"-",
+            $hook_id.as_ref(),
             b"-",
             $domain_id.as_ref(),
             &[$bump_seed],
@@ -94,7 +101,7 @@ impl DestinationGasConfig {
     ) -> Result<Self, ProgramError> {
         let destination_gas_config = DestinationGasConfigAccount::fetch(&mut &destination_gas_config_account_info.data.borrow()[..])?.into_inner();
         let expected_inbox_key = Pubkey::create_program_address(
-            destination_gas_config_pda_seeds!(&destination_gas_config.domain_id.to_le_bytes(), destination_gas_config.bump),
+            destination_gas_config_pda_seeds!(&destination_gas_config.hook_id, &destination_gas_config.domain_id.to_le_bytes(), destination_gas_config.bump),
             program_id,
         )?;
         if destination_gas_config_account_info.key != &expected_inbox_key {

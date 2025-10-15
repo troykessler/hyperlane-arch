@@ -12,8 +12,10 @@ mod tests {
     use arch_program::sanitized::ArchMessage;
     use hyperlane_arch_utils::hook_pda_seeds;
     use hyperlane_arch_utils::message::Bytes32;
+    use hyperlane_arch_interchain_gas_paymaster::destination_gas_config_pda_seeds;
     use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
     use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::ReqSetBeneficiary;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqDestinationGasConfig, ReqGasOracle, ReqSetDestinationGasConfigs};
     use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
 
     #[serial]
@@ -132,5 +134,51 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created set beneficiary transaction: {}", txid.to_string());
+
+        // --- SET DESTINATION GAS CONFIG ---
+        println!("\n--- SET DESTINATION GAS CONFIG ---\n");
+
+        let domain_id = 1234u32;
+
+        let (config_pubkey, _) = Pubkey::find_program_address(destination_gas_config_pda_seeds!(igp_id, domain_id.to_le_bytes()), &igp_program_pubkey);
+
+        let c = ReqDestinationGasConfig {
+            gas_oracle: ReqGasOracle {
+                token_exchange_rate: 1,
+                gas_price: 1
+            },
+            gas_overhead: 1000,
+        };
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetDestinationGasConfigs(ReqSetDestinationGasConfigs {
+            configs: vec![(domain_id, c)]
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set destination gas configs: {}", txid.to_string());
     }
 }
