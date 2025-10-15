@@ -15,6 +15,8 @@ use crate::state::merkle_tree_hook::{InsertedIntoTreeEvent, MerkleTreeHook, Merk
 /// Accounts:
 /// 0. The merkle tree hook account.
 /// 1. The payer and owner account.
+/// 2. The system program account.
+/// 3. The destination gas config account.
 pub fn post_dispatch(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -37,6 +39,12 @@ pub fn post_dispatch(
     if !payer_info.is_signer {
         return Err(MerkleTreeHookError::UnauthorizedAccess.into());
     }
+
+    // Account 2: The system program account.
+    next_account_info(account_iter)?;
+
+    // Account 3: The destination gas config account.
+    next_account_info(account_iter)?;
 
     let id = req.message.id();
 

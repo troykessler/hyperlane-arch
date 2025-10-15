@@ -10,6 +10,8 @@ mod tests {
     use arch_program::account::AccountMeta;
     use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
+    use hyperlane_arch_interchain_gas_paymaster::destination_gas_config_pda_seeds;
+    use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
     use hyperlane_arch_mailbox::instructions::create::ReqCreate;
     use hyperlane_arch_mailbox::instructions::process::ReqProcess;
     use hyperlane_arch_mailbox::instructions::set_default_hook::ReqSetDefaultHook;
@@ -22,6 +24,8 @@ mod tests {
     use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
     use hyperlane_arch_noop_ism::processor::NoopIsmInstruction;
     use hyperlane_arch_noop_ism::instructions::create::ReqCreate as ReqNoopIsmCreate;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate as ReqIgpCreate;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqDestinationGasConfig, ReqGasOracle, ReqSetDestinationGasConfigs};
     use hyperlane_arch_utils::{hook_pda_seeds, ism_pda_seeds};
     use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage, RawHyperlaneMessage};
 
@@ -71,12 +75,6 @@ mod tests {
 
         let (merkle_tree_hook_program_keypair, _, _) = generate_new_keypair(config.network);
 
-        client
-            .create_and_fund_account_with_faucet(&authority_keypair)
-            .unwrap();
-
-        let deployer = ProgramDeployer::new(&config);
-
         let merkle_tree_hook_program_pubkey = deployer
             .try_deploy_program(
                 "Merkle Tree Hook Program".to_string(),
@@ -99,16 +97,37 @@ mod tests {
 
         println!("Merkle Tree Hook Program Pubkey: {}", merkle_tree_hook_program_pubkey.to_string());
 
+        // --- DEPLOY IGP ---
+        println!("\n--- DEPLOY IGP ---\n");
+
+        let (igp_program_keypair, _, _) = generate_new_keypair(config.network);
+
+        let igp_program_pubkey = deployer
+            .try_deploy_program(
+                "Interchain Gas Paymaster Program".to_string(),
+                igp_program_keypair,
+                authority_keypair,
+                &"../hooks/interchain_gas_paymaster/target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so".to_string(),
+            )
+            .unwrap();
+
+        let program_account_info = client
+            .read_account_info(igp_program_pubkey)
+            .expect("read account info should not fail");
+
+        let elf = fs::read("../hooks/interchain_gas_paymaster/target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so")
+            .expect("elf path should be available");
+
+        assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
+
+        assert!(program_account_info.is_executable);
+
+        println!("IGP Program Pubkey: {}", igp_program_pubkey.to_string());
+
         // --- DEPLOY NOOP ISM ---
         println!("\n--- DEPLOY NOOP ISM ---\n");
 
         let (noop_ism_program_keypair, _, _) = generate_new_keypair(config.network);
-
-        client
-            .create_and_fund_account_with_faucet(&authority_keypair)
-            .unwrap();
-
-        let deployer = ProgramDeployer::new(&config);
 
         let noop_ism_program_pubkey = deployer
             .try_deploy_program(
@@ -286,40 +305,6 @@ mod tests {
 
         println!("Created merkle tree hook transaction: {}", txid.to_string());
 
-        // --- SET DEFAULT HOOK ---
-        println!("\n--- SET DEFAULT HOOK ---\n");
-
-        let (_, default_hook_id, _) = generate_new_keypair(config.network);
-
-        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultHook(ReqSetDefaultHook {
-            default_hook: Bytes32::from(default_hook_id),
-        })).unwrap();
-
-        let initialize_tx = build_and_sign_transaction(
-            ArchMessage::new(
-                &[arch_program::instruction::Instruction {
-                    program_id: mailbox_program_pubkey,
-                    accounts: vec![
-                        AccountMeta::new(mailbox_pubkey, false),
-                        AccountMeta::new(authority_pubkey, true),
-                    ],
-                    data: instruction_data,
-                }],
-                Some(authority_pubkey),
-                client.get_best_finalized_block_hash().unwrap()
-            ),
-            vec![authority_keypair],
-            config.network,
-        )
-            .expect("Failed to build and sign transaction");
-
-        let txid = client.send_transaction(initialize_tx).unwrap();
-        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
-        println!("{:?}", processed_tx.logs);
-        assert_eq!(processed_tx.status, Status::Processed);
-
-        println!("Created set default hook transaction: {}", txid.to_string());
-
         // --- SET REQUIRED HOOK ---
         println!("\n--- SET REQUIRED HOOK ---\n");
 
@@ -352,6 +337,125 @@ mod tests {
 
         println!("Created set required hook transaction: {}", txid.to_string());
 
+        // --- CREATE IGP ---
+        println!("\n--- CREATE IGP ---\n");
+
+        let (_, igp_id, _) = generate_new_keypair(config.network);
+        let (igp_pubkey, igp_bump) = Pubkey::find_program_address(hook_pda_seeds!(igp_id), &igp_program_pubkey);
+
+        println!("IGP ID: {}", igp_id);
+        println!("IGP Pubkey: {}", igp_pubkey.to_string());
+        println!("IGP bump: {}", igp_bump);
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Create(ReqIgpCreate {
+            hook_id: Bytes32::from(igp_id),
+            beneficiary: authority_pubkey
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created igp transaction: {}", txid.to_string());
+
+        // --- SET DESTINATION GAS CONFIG ---
+        println!("\n--- SET DESTINATION GAS CONFIG ---\n");
+
+        let (config_pubkey, _) = Pubkey::find_program_address(destination_gas_config_pda_seeds!(igp_id, 4321u32.to_le_bytes()), &igp_program_pubkey);
+
+        println!("Destination Gas Config: {}", config_pubkey);
+
+        let c = ReqDestinationGasConfig {
+            gas_oracle: ReqGasOracle {
+                token_exchange_rate: 1,
+                gas_price: 1
+            },
+            gas_overhead: 10_000_000_000u128,
+        };
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetDestinationGasConfigs(ReqSetDestinationGasConfigs {
+            configs: vec![(4321u32, c)]
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set destination gas configs transaction: {}", txid.to_string());
+
+        // --- SET DEFAULT HOOK ---
+        println!("\n--- SET DEFAULT HOOK ---\n");
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultHook(ReqSetDefaultHook {
+            default_hook: Bytes32::from(igp_id),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: mailbox_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set default hook transaction: {}", txid.to_string());
+
         // --- TEST READ ---
         println!("\n--- TEST READ ---\n");
 
@@ -371,6 +475,7 @@ mod tests {
         })).unwrap();
 
         let mth = client.read_account_info(merkle_tree_hook_pubkey).unwrap();
+        let igp = client.read_account_info(igp_pubkey).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
             ArchMessage::new(
@@ -378,9 +483,13 @@ mod tests {
                     program_id: mailbox_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(mailbox_pubkey, false),
-                        AccountMeta::new(merkle_tree_hook_pubkey, false),
                         AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(merkle_tree_hook_pubkey, false),
                         AccountMeta::new(mth.owner, false),
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(igp.owner, false),
+                        AccountMeta::new(config_pubkey, false),
                     ],
                     data: instruction_data,
                 }],

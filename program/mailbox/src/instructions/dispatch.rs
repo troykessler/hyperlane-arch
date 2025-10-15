@@ -46,8 +46,13 @@ pub struct ReqDispatch {
 ///
 /// Accounts:
 /// 0. The mailbox account.
-/// 1. The hook account.
-/// 2. The owner account.
+/// 1. The owner account.
+/// 2. The system program account.
+/// 3. The required hook account.
+/// 4. The required hook program account.
+/// 5. The default hook account.
+/// 6. The default hook program account.
+/// 7. The destination gas config account.
 pub fn dispatch(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -59,16 +64,28 @@ pub fn dispatch(
     let mailbox_info = next_account_info(account_iter)?;
     let mut mailbox = Mailbox::verify_account_and_fetch_inner(program_id, mailbox_info)?;
 
-    // Account 1: Hook PDA account.
-    let hook_info = next_account_info(account_iter)?;
-
-    // Account 2: The owner account.
+    // Account 1: The owner account.
     let owner_info = next_account_info(account_iter)?;
     // Errors if the owner account isn't correct or isn't a signer.
     mailbox.ensure_owner_signer(owner_info)?;
 
-    // Account 3: Hook program.
-    let hook_program_info = next_account_info(account_iter)?;
+    // Account 2: Required Hook PDA account.
+    let system_program_info = next_account_info(account_iter)?;
+
+    // Account 3: Required Hook PDA account.
+    let required_hook_info = next_account_info(account_iter)?;
+
+    // Account 4: Required Hook program.
+    let required_hook_program_info = next_account_info(account_iter)?;
+
+    // Account 5: Default Hook PDA account.
+    let default_hook_info = next_account_info(account_iter)?;
+
+    // Account 6: Default Hook program.
+    let default_hook_program_info = next_account_info(account_iter)?;
+
+    // Account 7: Destination Gas Config account.
+    let destination_gas_config_info = next_account_info(account_iter)?;
 
     let hyperlane_message = HyperlaneMessage::new(
         mailbox.nonce,
@@ -85,33 +102,68 @@ pub fn dispatch(
 
     if let Some(required_hook_id) = mailbox.required_hook {
         // check if provided ism program is the actual owner of the provided ism pda account
-        if !hook_info.owner.eq(hook_program_info.key) {
+        if !required_hook_info.owner.eq(required_hook_program_info.key) {
             return Err(ProgramError::InvalidArgument);
         }
 
         // check if provided ism is the actual default ism
-        let (required_hook_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(required_hook_id), hook_program_info.key);
+        let (required_hook_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(required_hook_id), required_hook_program_info.key);
 
-        if !hook_info.key.eq(&required_hook_pubkey) {
+        if !required_hook_info.key.eq(&required_hook_pubkey) {
             return Err(ProgramError::InvalidArgument);
         }
 
         let result = invoke_signed(
             &Instruction {
-                program_id: hook_info.owner.clone(),
+                program_id: required_hook_info.owner.clone(),
                 data: borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
                     metadata: req.hook_metadata.clone(),
                     message: hyperlane_message.clone(),
                 }))?,
                 accounts: vec![
-                    AccountMeta::new(hook_info.key.clone(), false),
+                    AccountMeta::new(required_hook_info.key.clone(), false),
                     AccountMeta::new(owner_info.key.clone(), true),
+                    AccountMeta::new(system_program_info.key.clone(), false),
+                    AccountMeta::new(destination_gas_config_info.key.clone(), false),
                 ]
             },
-            &[hook_info.clone(), owner_info.clone()],
+            &[required_hook_info.clone(), owner_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
             &[hook_pda_seeds!(required_hook_id)]
         );
-        msg!("invoke result: {:?}", result);
+        msg!("required hook invoke result: {:?}", result);
+    }
+
+    if let Some(default_hook_id) = mailbox.default_hook {
+        // check if provided ism program is the actual owner of the provided ism pda account
+        if !default_hook_info.owner.eq(default_hook_program_info.key) {
+            return Err(ProgramError::InvalidArgument);
+        }
+
+        // check if provided ism is the actual default ism
+        let (default_hook_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(default_hook_id), default_hook_program_info.key);
+
+        if !default_hook_info.key.eq(&default_hook_pubkey) {
+            return Err(ProgramError::InvalidArgument);
+        }
+
+        let result = invoke_signed(
+            &Instruction {
+                program_id: default_hook_info.owner.clone(),
+                data: borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
+                    metadata: req.hook_metadata.clone(),
+                    message: hyperlane_message.clone(),
+                }))?,
+                accounts: vec![
+                    AccountMeta::new(default_hook_info.key.clone(), false),
+                    AccountMeta::new(owner_info.key.clone(), true),
+                    AccountMeta::new(system_program_info.key.clone(), false),
+                    AccountMeta::new(destination_gas_config_info.key.clone(), false),
+                ]
+            },
+            &[default_hook_info.clone(), owner_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
+            &[hook_pda_seeds!(default_hook_id)]
+        );
+        msg!("default hook invoke result: {:?}", result);
     }
 
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;

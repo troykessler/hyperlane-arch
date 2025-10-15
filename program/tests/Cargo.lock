@@ -996,6 +996,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hyperlane_arch_interchain_gas_paymaster"
+version = "0.1.0"
+dependencies = [
+ "arch_program",
+ "borsh",
+ "hyperlane_arch_utils",
+]
+
+[[package]]
 name = "hyperlane_arch_mailbox"
 version = "0.1.0"
 dependencies = [
@@ -1029,6 +1038,7 @@ dependencies = [
  "arch_program",
  "arch_sdk",
  "borsh",
+ "hyperlane_arch_interchain_gas_paymaster",
  "hyperlane_arch_mailbox",
  "hyperlane_arch_merkle_tree_hook",
  "hyperlane_arch_noop_ism",
