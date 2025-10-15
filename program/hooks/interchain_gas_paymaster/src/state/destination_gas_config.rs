@@ -39,11 +39,12 @@ impl SizedData for DestinationGasConfig {
     }
 }
 
-pub trait Quote {
+pub trait IDestinationGasConfig {
     fn quote_gas_payment(&self, gas_limit: u128) -> Result<u64, ProgramError>;
+    fn destination_gas_limit(&self, gas_limit: u128) -> Result<u128, ProgramError>;
 }
 
-impl Quote for DestinationGasConfig {
+impl IDestinationGasConfig for DestinationGasConfig {
     fn quote_gas_payment(&self, gas_limit: u128) -> Result<u64, ProgramError> {
         let destination_gas_cost = gas_limit * self.gas_oracle.gas_price;
         let quote_lamports = destination_gas_cost * self.gas_oracle.token_exchange_rate / EXCHANGE_RATE_SCALE as u128;
@@ -53,6 +54,10 @@ impl Quote for DestinationGasConfig {
         }
 
         Ok(quote_lamports as u64)
+    }
+
+    fn destination_gas_limit(&self, gas_limit: u128) -> Result<u128, ProgramError> {
+        Ok(self.gas_overhead + gas_limit)
     }
 }
 

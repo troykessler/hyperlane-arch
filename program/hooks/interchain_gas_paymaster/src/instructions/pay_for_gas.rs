@@ -4,7 +4,7 @@ use arch_program::program::invoke;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
-use crate::state::destination_gas_config::{DestinationGasConfig, Quote};
+use crate::state::destination_gas_config::{DestinationGasConfig, IDestinationGasConfig};
 use crate::state::interchain_gas_paymaster::{GasPaymentEvent, InterchainGasPaymaster, InterchainGasPaymasterAccount};
 
 /// Instruction data for the set beneficiary instruction.

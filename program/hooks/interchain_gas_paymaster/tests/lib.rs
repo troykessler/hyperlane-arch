@@ -11,7 +11,9 @@ mod tests {
     use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
     use hyperlane_arch_utils::hook_pda_seeds;
+    use hyperlane_arch_utils::interfaces::{HookInstruction, ReqPostDispatch, ReqQuoteDispatch};
     use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
+    use hyperlane_arch_utils::metadata::StandardHookMetadata;
     use hyperlane_arch_interchain_gas_paymaster::destination_gas_config_pda_seeds;
     use hyperlane_arch_interchain_gas_paymaster::instructions::claim::ReqClaim;
     use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
@@ -187,7 +189,7 @@ mod tests {
         println!("{:?}", processed_tx.logs);
         assert_eq!(processed_tx.status, Status::Processed);
 
-        println!("Created set destination gas configs: {}", txid.to_string());
+        println!("Created set destination gas configs transaction: {}", txid.to_string());
 
         // --- PAY FOR GAS ---
         println!("\n--- PAY FOR GAS ---\n");
@@ -234,7 +236,7 @@ mod tests {
         println!("{:?}", processed_tx.logs);
         assert_eq!(processed_tx.status, Status::Processed);
 
-        println!("Created set destination gas configs: {}", txid.to_string());
+        println!("Created pay for gas transaction: {}", txid.to_string());
 
         // --- CLAIM ---
         println!("\n--- CLAIM ---\n");
@@ -265,5 +267,101 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created claim transaction: {}", txid.to_string());
+
+        // --- POST DISPATCH ---
+        println!("\n--- POST DISPATCH ---\n");
+
+        let message = HyperlaneMessage::new(
+            1,
+            1234,
+            Bytes32::default(),
+            1234,
+            Bytes32::default(),
+            Bytes32::default().as_ref().to_vec()
+        );
+
+        let (config_pubkey, _) = Pubkey::find_program_address(destination_gas_config_pda_seeds!(igp_id, message.destination.to_le_bytes()), &igp_program_pubkey);
+
+        let instruction_data = borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
+            message: message.clone(),
+            metadata: Some(StandardHookMetadata {
+                gas_limit: 10_000_000_000u128,
+                custom_bytes: None
+            }),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created post dispatch transaction: {}", txid.to_string());
+
+        // --- QUOTE DISPATCH ---
+        println!("\n--- QUOTE DISPATCH ---\n");
+
+        let message = HyperlaneMessage::new(
+            1,
+            1234,
+            Bytes32::default(),
+            1234,
+            Bytes32::default(),
+            Bytes32::default().as_ref().to_vec()
+        );
+
+        let (config_pubkey, _) = Pubkey::find_program_address(destination_gas_config_pda_seeds!(igp_id, message.destination.to_le_bytes()), &igp_program_pubkey);
+
+        let instruction_data = borsh::to_vec(&HookInstruction::QuoteDispatch(ReqQuoteDispatch {
+            message: message.clone(),
+            metadata: Some(StandardHookMetadata {
+                gas_limit: 10_000_000_000u128,
+                custom_bytes: None
+            }),
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created quote dispatch transaction: {}", txid.to_string());
     }
 }
