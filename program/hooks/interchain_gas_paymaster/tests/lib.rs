@@ -11,9 +11,11 @@ mod tests {
     use arch_program::pubkey::Pubkey;
     use arch_program::sanitized::ArchMessage;
     use hyperlane_arch_utils::hook_pda_seeds;
-    use hyperlane_arch_utils::message::Bytes32;
+    use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
     use hyperlane_arch_interchain_gas_paymaster::destination_gas_config_pda_seeds;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::claim::ReqClaim;
     use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::pay_for_gas::ReqPayForGas;
     use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::ReqSetBeneficiary;
     use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqDestinationGasConfig, ReqGasOracle, ReqSetDestinationGasConfigs};
     use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
@@ -103,7 +105,13 @@ mod tests {
         // --- SET BENEFICIARY ---
         println!("\n--- SET BENEFICIARY ---\n");
 
-        let (_beneficiary_keypair, beneficiary_pubkey, _) = generate_new_keypair(config.network);
+        let (beneficiary_keypair, beneficiary_pubkey, _) = generate_new_keypair(config.network);
+
+        println!("Beneficiary: {}", beneficiary_pubkey);
+
+        client
+            .create_and_fund_account_with_faucet(&beneficiary_keypair)
+            .unwrap();
 
         let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetBeneficiary(ReqSetBeneficiary {
             beneficiary: beneficiary_pubkey
@@ -147,7 +155,7 @@ mod tests {
                 token_exchange_rate: 1,
                 gas_price: 1
             },
-            gas_overhead: 1000,
+            gas_overhead: 10_000_000_000u128,
         };
 
         let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetDestinationGasConfigs(ReqSetDestinationGasConfigs {
@@ -180,5 +188,83 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created set destination gas configs: {}", txid.to_string());
+
+        // --- PAY FOR GAS ---
+        println!("\n--- PAY FOR GAS ---\n");
+
+        let message = HyperlaneMessage::new(
+            1,
+            1234,
+            Bytes32::default(),
+            1234,
+            Bytes32::default(),
+            Bytes32::default().as_ref().to_vec()
+        );
+
+        let (config_pubkey, _) = Pubkey::find_program_address(destination_gas_config_pda_seeds!(igp_id, message.destination.to_le_bytes()), &igp_program_pubkey);
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::PayForGas(ReqPayForGas {
+            message_id: message.id(),
+            destination_domain: message.destination,
+            gas_limit: 10_000_000_000u128,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set destination gas configs: {}", txid.to_string());
+
+        // --- CLAIM ---
+        println!("\n--- CLAIM ---\n");
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Claim(ReqClaim {})).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(beneficiary_pubkey, true),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair, beneficiary_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created claim transaction: {}", txid.to_string());
     }
 }

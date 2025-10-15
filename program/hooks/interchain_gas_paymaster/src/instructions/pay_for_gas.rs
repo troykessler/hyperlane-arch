@@ -1,11 +1,6 @@
-use arch_program::{
-    account::AccountInfo,
-    entrypoint::{ProgramResult},
-    msg,
-    program::{next_account_info},
-    pubkey::Pubkey,
-};
+use arch_program::{account::AccountInfo, entrypoint::{ProgramResult}, msg, program::{next_account_info}, pubkey::Pubkey, system_instruction};
 use arch_program::log::sol_log_slice;
+use arch_program::program::invoke;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
@@ -25,7 +20,8 @@ pub struct ReqPayForGas {
 /// Accounts:
 /// 0. The interchain gas paymaster account.
 /// 1. The payer and owner account.
-/// 2. The destination gas config account.
+/// 2. The system program account.
+/// 3. The destination gas config account.
 pub fn pay_for_gas(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -40,7 +36,10 @@ pub fn pay_for_gas(
     // Account 1: The payer account.
     let payer_info = next_account_info(account_iter)?;
 
-    // Account 2: The destination gas config account.
+    // Account 2: The system account.
+    let system_program_info = next_account_info(account_iter)?;
+
+    // Account 3: The destination gas config account.
     let destination_gas_config_info = next_account_info(account_iter)?;
 
     let destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_info)?;
@@ -50,8 +49,13 @@ pub fn pay_for_gas(
         return Err(InterchainGasPaymasterError::InsufficientGasPayment.into());
     }
 
-    **payer_info.try_borrow_mut_lamports()? -= quote_lamports;
-    **interchain_gas_paymaster_info.try_borrow_mut_lamports()? += quote_lamports;
+    msg!("Sending {} lamport from {:?} to {:?}", quote_lamports, payer_info.key, interchain_gas_paymaster_info.key);
+
+    let result = invoke(
+        &system_instruction::transfer(payer_info.key, interchain_gas_paymaster_info.key, quote_lamports),
+        &[payer_info.clone(), interchain_gas_paymaster_info.clone(), system_program_info.clone()],
+    );
+    msg!("Transfer result: {:?}", result);
 
     interchain_gas_paymaster.balance += quote_lamports;
     InterchainGasPaymasterAccount::from(interchain_gas_paymaster).store(interchain_gas_paymaster_info, false)?;
