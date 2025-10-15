@@ -5,11 +5,12 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::log::sol_log_slice;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
 use crate::state::destination_gas_config::DestinationGasConfig;
-use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster, InterchainGasPaymasterAccount};
+use crate::state::interchain_gas_paymaster::{GasPaymentEvent, InterchainGasPaymaster, InterchainGasPaymasterAccount};
 
 /// Instruction data for the set beneficiary instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -53,6 +54,13 @@ pub fn pay_for_gas(
 
     interchain_gas_paymaster.balance += quote_lamports;
     InterchainGasPaymasterAccount::from(interchain_gas_paymaster).store(interchain_gas_paymaster_info, false)?;
+
+    sol_log_slice(&borsh::to_vec(&GasPaymentEvent {
+        message_id: req.message_id,
+        destination_domain_id: req.destination_domain_id,
+        gas_limit: req.gas_limit,
+        required_payment: quote_lamports,
+    })?);
 
     msg!("Paid for gas with {} lamports", quote_lamports);
     Ok(())

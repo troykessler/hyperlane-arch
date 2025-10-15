@@ -7,6 +7,9 @@ use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::HookTypes;
 
+pub const EXCHANGE_RATE_SCALE: u128 = 10_000_000_000u128; // 1e10
+pub const DEFAULT_GAS: u64 = 50_000u64;
+
 pub type InterchainGasPaymasterAccount = AccountData<InterchainGasPaymaster>;
 
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
@@ -67,4 +70,12 @@ impl AccessControl for InterchainGasPaymaster {
         self.owner = owner;
         Ok(())
     }
+}
+
+#[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
+pub struct GasPaymentEvent {
+    pub message_id: Bytes32,
+    pub destination_domain_id: u32,
+    pub gas_limit: u128,
+    pub required_payment: u64
 }

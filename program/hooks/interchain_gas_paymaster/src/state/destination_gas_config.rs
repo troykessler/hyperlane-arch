@@ -3,6 +3,7 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
+use crate::state::interchain_gas_paymaster::EXCHANGE_RATE_SCALE;
 
 pub type DestinationGasConfigAccount = AccountData<DestinationGasConfig>;
 
@@ -66,8 +67,6 @@ macro_rules! destination_gas_config_pda_seeds {
         ]
     }};
 }
-
-pub const EXCHANGE_RATE_SCALE: u128 = 10_000_000_000u128; // 1e10
 
 impl DestinationGasConfig {
     /// Verifies that the given account is the canonical Processed Message PDA and returns the deserialized inner data.
