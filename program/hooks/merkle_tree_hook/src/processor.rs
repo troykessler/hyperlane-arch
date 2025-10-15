@@ -7,6 +7,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::interfaces::HookInstruction;
 use crate::instructions::create::{ReqCreate, create};
 use crate::instructions::post_dispatch::{post_dispatch};
+use crate::instructions::quote_dispatch::quote_dispatch;
 
 /// Instructions that can be performed on the Merkle Tree Hook
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
@@ -30,6 +31,7 @@ pub fn process_instruction(
 
         match instruction {
             HookInstruction::PostDispatch(req) => post_dispatch(program_id, accounts, req),
+            HookInstruction::QuoteDispatch(req) => quote_dispatch(program_id, accounts, req),
         }
     }
 }

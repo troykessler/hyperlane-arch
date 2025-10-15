@@ -7,9 +7,10 @@ edition = "2021"
 no-entrypoint = []
 
 [dependencies]
-arch_program = "0.5.12"
+arch_program = "0.5.14"
 borsh = { version = "1.5.7", features = ["derive"] }
 hyperlane_arch_utils = { path="../../utils" }
+primitive-types = { version = "0.14.0", default-features = false }
 
 [lib]
 crate-type = ["cdylib", "lib"]

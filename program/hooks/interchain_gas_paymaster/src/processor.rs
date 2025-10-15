@@ -9,6 +9,7 @@ use crate::instructions::claim::{claim, ReqClaim};
 use crate::instructions::create::{ReqCreate, create};
 use crate::instructions::pay_for_gas::{pay_for_gas, ReqPayForGas};
 use crate::instructions::post_dispatch::post_dispatch;
+use crate::instructions::quote_dispatch::quote_dispatch;
 use crate::instructions::set_beneficiary::{set_beneficiary, ReqSetBeneficiary};
 use crate::instructions::set_destination_gas_configs::{set_destination_gas_configs, ReqSetDestinationGasConfigs};
 
@@ -42,6 +43,7 @@ pub fn process_instruction(
 
         match instruction {
             HookInstruction::PostDispatch(req) => post_dispatch(program_id, accounts, req),
+            HookInstruction::QuoteDispatch(req) => quote_dispatch(program_id, accounts, req),
         }
     }
 }

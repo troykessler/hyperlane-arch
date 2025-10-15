@@ -26,8 +26,18 @@ pub struct ReqPostDispatch {
     pub message: HyperlaneMessage,
 }
 
+/// Instruction data for the quote dispatch instruction.
+#[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
+pub struct ReqQuoteDispatch {
+    /// The hook metadata.
+    pub metadata: Option<StandardHookMetadata>,
+    /// The hyperlane message.
+    pub message: HyperlaneMessage,
+}
+
 /// Instructions that can be performed on all Hooks
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum HookInstruction {
     PostDispatch(ReqPostDispatch),
+    QuoteDispatch(ReqQuoteDispatch),
 }

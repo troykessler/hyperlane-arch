@@ -4,6 +4,7 @@ use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
 use crate::state::interchain_gas_paymaster::EXCHANGE_RATE_SCALE;
+use primitive_types::U256;
 
 pub type DestinationGasConfigAccount = AccountData<DestinationGasConfig>;
 
@@ -102,13 +103,13 @@ impl DestinationGasConfig {
     pub fn verify_account_and_quote_gas_payment(program_id: &Pubkey, destination_gas_config_account_info: &AccountInfo<'_>, gas_limit: u128) -> Result<u64, ProgramError> {
         let destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_account_info)?;
 
-        let destination_gas_cost = gas_limit * destination_gas_config.gas_oracle.gas_price;
-        let quote_lamports = destination_gas_cost * destination_gas_config.gas_oracle.token_exchange_rate / EXCHANGE_RATE_SCALE;
+        let destination_gas_cost = U256::from(gas_limit) * U256::from(destination_gas_config.gas_oracle.gas_price);
+        let quote_lamports = destination_gas_cost * U256::from(destination_gas_config.gas_oracle.token_exchange_rate) / U256::from(EXCHANGE_RATE_SCALE);
 
-        if quote_lamports > u64::MAX as u128 {
+        if quote_lamports > U256::from(u64::MAX) {
             return Err(ProgramError::InvalidArgument);
         }
 
-        Ok(quote_lamports as u64)
+        Ok(quote_lamports.as_u64())
     }
 }

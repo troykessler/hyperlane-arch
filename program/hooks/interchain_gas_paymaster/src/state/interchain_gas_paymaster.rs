@@ -7,8 +7,8 @@ use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::HookTypes;
 
-pub const EXCHANGE_RATE_SCALE: u128 = 10_000_000_000u128; // 1e10
-pub const DEFAULT_GAS: u64 = 50_000u64;
+pub const EXCHANGE_RATE_SCALE: u64 = 10_000_000_000u64; // 1e10
+pub const DEFAULT_GAS: u128 = 50_000u128;
 
 pub type InterchainGasPaymasterAccount = AccountData<InterchainGasPaymaster>;
 
@@ -20,7 +20,7 @@ pub struct InterchainGasPaymaster {
     pub beneficiary: Pubkey,
     /// The type of hook.
     pub hook_type: HookTypes,
-    /// The balance of the igp account.
+    /// The balance of the igp account in lamports.
     pub balance: u64,
 
     /// The owner of this program, which has privileged permissions.

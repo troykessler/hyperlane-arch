@@ -16,7 +16,7 @@ use crate::state::interchain_gas_paymaster::{GasPaymentEvent, InterchainGasPayma
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqPayForGas {
     pub message_id: Bytes32,
-    pub destination_domain_id: u32,
+    pub destination_domain: u32,
     pub gas_limit: u128,
 }
 
@@ -57,7 +57,7 @@ pub fn pay_for_gas(
 
     sol_log_slice(&borsh::to_vec(&GasPaymentEvent {
         message_id: req.message_id,
-        destination_domain_id: req.destination_domain_id,
+        destination_domain_id: req.destination_domain,
         gas_limit: req.gas_limit,
         required_payment: quote_lamports,
     })?);
