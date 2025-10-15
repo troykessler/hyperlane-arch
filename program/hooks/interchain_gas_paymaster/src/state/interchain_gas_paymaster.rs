@@ -34,8 +34,11 @@ impl SizedData for InterchainGasPaymaster {
         // 32 byte hook_id
         // 32 byte beneficiary
         // 8 byte hook type
+        // 8 byte balance
+        
+        // 32 byte owner
         // 1 byte bump seed
-        32 + 32 + 8 + 1
+        32 + 32 + 8 + 8 + 32 + 1
     }
 }
 

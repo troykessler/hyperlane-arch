@@ -13,7 +13,7 @@ pub fn quote_dispatch(
     _accounts: &[AccountInfo],
     _req: ReqQuoteDispatch,
 ) -> ProgramResult {
-    set_return_data(0u128.to_le_bytes().as_slice());
+    set_return_data(0u64.to_le_bytes().as_slice());
 
     msg!("Merkle Tree Hook quote dispatch called");
     Ok(())

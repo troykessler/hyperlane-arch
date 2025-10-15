@@ -9,7 +9,7 @@ use arch_program::log::sol_log_slice;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
-use crate::state::destination_gas_config::DestinationGasConfig;
+use crate::state::destination_gas_config::{DestinationGasConfig, Quote};
 use crate::state::interchain_gas_paymaster::{GasPaymentEvent, InterchainGasPaymaster, InterchainGasPaymasterAccount};
 
 /// Instruction data for the set beneficiary instruction.
@@ -43,7 +43,8 @@ pub fn pay_for_gas(
     // Account 2: The destination gas config account.
     let destination_gas_config_info = next_account_info(account_iter)?;
 
-    let quote_lamports = DestinationGasConfig::verify_account_and_quote_gas_payment(program_id, destination_gas_config_info, req.gas_limit)?;
+    let destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_info)?;
+    let quote_lamports = destination_gas_config.quote_gas_payment(req.gas_limit)?;
 
     if **payer_info.try_borrow_lamports()? < quote_lamports {
         return Err(InterchainGasPaymasterError::InsufficientGasPayment.into());

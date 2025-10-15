@@ -1,0 +1,103 @@
+/// Running Tests
+#[cfg(test)]
+mod tests {
+    use arch_program::bpf_loader::LoaderState;
+
+    use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
+    use serial_test::serial;
+
+    use std::fs;
+    use arch_program::account::AccountMeta;
+    use arch_program::pubkey::Pubkey;
+    use arch_program::sanitized::ArchMessage;
+    use hyperlane_arch_utils::hook_pda_seeds;
+    use hyperlane_arch_utils::message::Bytes32;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
+    use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
+
+    #[serial]
+    #[test]
+    fn test_deploy() {
+        let config = Config::localnet();
+        let client = ArchRpcClient::new(&config);
+
+        // --- DEPLOY IGP ---
+        println!("\n--- DEPLOY IGP ---\n");
+
+        let (igp_program_keypair, _, _) = generate_new_keypair(config.network);
+
+        let (authority_keypair, authority_pubkey, _) = generate_new_keypair(config.network);
+
+        client
+            .create_and_fund_account_with_faucet(&authority_keypair)
+            .unwrap();
+
+        let deployer = ProgramDeployer::new(&config);
+
+        let igp_program_pubkey = deployer
+            .try_deploy_program(
+                "Interchain Gas Paymaster Program".to_string(),
+                igp_program_keypair,
+                authority_keypair,
+                &"target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so".to_string(),
+            )
+            .unwrap();
+
+        let program_account_info = client
+            .read_account_info(igp_program_pubkey)
+            .expect("read account info should not fail");
+
+        let elf = fs::read("target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so")
+            .expect("elf path should be available");
+
+        assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
+
+        assert!(program_account_info.is_executable);
+
+        println!("IGP Program Pubkey: {}", igp_program_pubkey.to_string());
+
+        // --- CREATE IGP ---
+        println!("\n--- CREATE IGP ---\n");
+
+        let (_, igp_id, _) = generate_new_keypair(config.network);
+        let (igp_pubkey, igp_bump) = Pubkey::find_program_address(hook_pda_seeds!(igp_id), &igp_program_pubkey);
+
+        let (_beneficiary_keypair, beneficiary_pubkey, _) = generate_new_keypair(config.network);
+
+        println!("IGP ID: {}", igp_id);
+        println!("IGP Pubkey: {}", igp_pubkey.to_string());
+        println!("IGP bump: {}", igp_bump);
+        println!("Beneficiary Pubkey: {}", beneficiary_pubkey.to_string());
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Create(ReqCreate {
+            hook_id: Bytes32::from(igp_id),
+            beneficiary: beneficiary_pubkey
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created igp transaction: {}", txid.to_string());
+    }
+}

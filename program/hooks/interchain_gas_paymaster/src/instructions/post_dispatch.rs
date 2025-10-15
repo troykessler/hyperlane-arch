@@ -23,6 +23,6 @@ pub fn post_dispatch(
     pay_for_gas(program_id, accounts, ReqPayForGas {
         message_id: req.message.id(),
         destination_domain: req.message.destination,
-        gas_limit: gas_limit,
+        gas_limit,
     })
 }
