@@ -247,15 +247,14 @@ mod tests {
                     program_id: igp_program_pubkey,
                     accounts: vec![
                         AccountMeta::new(igp_pubkey, false),
-                        AccountMeta::new(authority_pubkey, true),
                         AccountMeta::new(beneficiary_pubkey, true),
                     ],
                     data: instruction_data,
                 }],
-                Some(authority_pubkey),
+                Some(beneficiary_pubkey),
                 client.get_best_finalized_block_hash().unwrap()
             ),
-            vec![authority_keypair, beneficiary_keypair],
+            vec![beneficiary_keypair],
             config.network,
         )
             .expect("Failed to build and sign transaction");

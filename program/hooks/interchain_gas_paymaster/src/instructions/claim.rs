@@ -10,8 +10,7 @@ pub struct ReqClaim {}
 ///
 /// Accounts:
 /// 0. The interchain gas paymaster account.
-/// 1. The owner account.
-/// 2. The beneficiary account.
+/// 1. The beneficiary account.
 pub fn claim(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -23,10 +22,7 @@ pub fn claim(
     let interchain_gas_paymaster_info = next_account_info(account_iter)?;
     let mut interchain_gas_paymaster = InterchainGasPaymaster::verify_account_and_fetch_inner(program_id, interchain_gas_paymaster_info)?;
 
-    // Account 1: The owner account.
-    let _owner_info = next_account_info(account_iter)?;
-
-    // Account 2: The beneficiary account.
+    // Account 1: The beneficiary account.
     let beneficiary_info = next_account_info(account_iter)?;
 
     assert_eq!(beneficiary_info.key, &interchain_gas_paymaster.beneficiary);
