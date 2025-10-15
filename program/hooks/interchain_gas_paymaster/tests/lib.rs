@@ -13,6 +13,7 @@ mod tests {
     use hyperlane_arch_utils::hook_pda_seeds;
     use hyperlane_arch_utils::message::Bytes32;
     use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
+    use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::ReqSetBeneficiary;
     use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
 
     #[serial]
@@ -62,16 +63,13 @@ mod tests {
         let (_, igp_id, _) = generate_new_keypair(config.network);
         let (igp_pubkey, igp_bump) = Pubkey::find_program_address(hook_pda_seeds!(igp_id), &igp_program_pubkey);
 
-        let (_beneficiary_keypair, beneficiary_pubkey, _) = generate_new_keypair(config.network);
-
         println!("IGP ID: {}", igp_id);
         println!("IGP Pubkey: {}", igp_pubkey.to_string());
         println!("IGP bump: {}", igp_bump);
-        println!("Beneficiary Pubkey: {}", beneficiary_pubkey.to_string());
 
         let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Create(ReqCreate {
             hook_id: Bytes32::from(igp_id),
-            beneficiary: beneficiary_pubkey
+            beneficiary: authority_pubkey
         })).unwrap();
 
         let initialize_tx = build_and_sign_transaction(
@@ -99,5 +97,40 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created igp transaction: {}", txid.to_string());
+
+        // --- SET BENEFICIARY ---
+        println!("\n--- SET BENEFICIARY ---\n");
+
+        let (_beneficiary_keypair, beneficiary_pubkey, _) = generate_new_keypair(config.network);
+
+        let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetBeneficiary(ReqSetBeneficiary {
+            beneficiary: beneficiary_pubkey
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: igp_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(beneficiary_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created set beneficiary transaction: {}", txid.to_string());
     }
 }
