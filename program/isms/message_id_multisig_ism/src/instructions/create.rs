@@ -9,7 +9,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MessageIdMultisigIsmError};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::eth::EthAddress;
-use hyperlane_arch_utils::hook_pda_seeds;
+use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
 use crate::state::message_id_multisig_ism::{MessageIdMultisigIsm, MessageIdMultisigIsmAccount};
@@ -52,7 +52,7 @@ pub fn create(
     }
 
     let (message_id_multisig_ism_key, message_id_multisig_ism_bump) =
-        Pubkey::find_program_address(hook_pda_seeds!(req.ism_id), program_id);
+        Pubkey::find_program_address(ism_pda_seeds!(req.ism_id), program_id);
 
     assert!(message_id_multisig_ism_info.key.eq(&message_id_multisig_ism_key));
 
@@ -72,7 +72,7 @@ pub fn create(
         program_id,
         system_program_info,
         message_id_multisig_ism_info,
-        hook_pda_seeds!(req.ism_id, message_id_multisig_ism_bump),
+        ism_pda_seeds!(req.ism_id, message_id_multisig_ism_bump),
     )?;
 
     message_id_multisig_ism_account.store(message_id_multisig_ism_info, false)?;

@@ -203,3 +203,19 @@ pub fn create_pda_account<'a>(
         &[new_pda_signer_seeds],
     )
 }
+
+pub fn close_pda_account<'a>(
+    payer: &AccountInfo<'a>,
+    system_program: &AccountInfo<'a>,
+    pda_account: &AccountInfo<'a>,
+    pda_signer_seeds: &[&[u8]],
+) -> Result<(), ProgramError> {
+    invoke_signed(
+        &system_instruction::transfer(pda_account.key, payer.key, pda_account.lamports()),
+        &[pda_account.clone(), payer.clone(), system_program.clone()],
+        &[pda_signer_seeds],
+    )?;
+
+    **pda_account.try_borrow_mut_lamports()? = 0;
+    Ok(())
+}
