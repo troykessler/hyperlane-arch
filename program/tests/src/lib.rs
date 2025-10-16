@@ -18,6 +18,7 @@ mod tests {
     use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
     use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
     use hyperlane_arch_mailbox::instructions::dispatch::ReqDispatch;
+    use hyperlane_arch_mailbox::instructions::quote_dispatch::ReqQuoteDispatch;
     use hyperlane_arch_mailbox::processor::MailboxInstruction;
     use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
     use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
@@ -566,5 +567,46 @@ mod tests {
         assert_eq!(processed_tx.status, Status::Processed);
 
         println!("Created process transaction: {}", txid.to_string());
+
+        // --- QUOTE DISPATCH ---
+        println!("\n--- QUOTE DISPATCH ---\n");
+
+        let instruction_data = borsh::to_vec(&MailboxInstruction::QuoteDispatch(ReqQuoteDispatch {
+            destination_domain: 4321,
+            recipient_address: Bytes32::from(authority_pubkey),
+            message_body: Bytes32::default().as_ref().to_vec(),
+            hook: None,
+            hook_metadata: None,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: mailbox_program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(authority_pubkey, true),
+                        AccountMeta::new(merkle_tree_hook_pubkey, false),
+                        AccountMeta::new(mth.owner, false),
+                        AccountMeta::new(igp_pubkey, false),
+                        AccountMeta::new(igp.owner, false),
+                        AccountMeta::new(config_pubkey, false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(authority_pubkey),
+                client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![authority_keypair],
+            config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        println!("Created quote dispatch transaction: {}", txid.to_string());
     }
 }

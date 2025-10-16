@@ -115,7 +115,7 @@ pub fn dispatch(
 
         let result = invoke_signed(
             &Instruction {
-                program_id: required_hook_info.owner.clone(),
+                program_id: required_hook_program_info.key.clone(),
                 data: borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
                     metadata: req.hook_metadata.clone(),
                     message: hyperlane_message.clone(),
@@ -148,7 +148,7 @@ pub fn dispatch(
 
         let result = invoke_signed(
             &Instruction {
-                program_id: default_hook_info.owner.clone(),
+                program_id: default_hook_program_info.key.clone(),
                 data: borsh::to_vec(&HookInstruction::PostDispatch(ReqPostDispatch {
                     metadata: req.hook_metadata.clone(),
                     message: hyperlane_message.clone(),
