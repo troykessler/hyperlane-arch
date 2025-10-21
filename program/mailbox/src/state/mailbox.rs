@@ -2,8 +2,9 @@ use arch_program::account::AccountInfo;
 use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_utils::accounts::{AccessControl, AccountData, SizedData};
+use hyperlane_arch_utils::accounts::{AccountData, SizedData};
 use hyperlane_arch_utils::message::Bytes32;
+use hyperlane_arch_utils::ownership::AccessControl;
 
 pub type MailboxAccount = AccountData<Mailbox>;
 

@@ -5,13 +5,16 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::interfaces::HookInstruction;
+use hyperlane_arch_utils::ownership::OwnershipInstruction;
 use crate::instructions::claim::{claim, ReqClaim};
 use crate::instructions::create::{ReqCreate, create};
 use crate::instructions::pay_for_gas::{pay_for_gas, ReqPayForGas};
 use crate::instructions::post_dispatch::post_dispatch;
 use crate::instructions::quote_dispatch::quote_dispatch;
+use crate::instructions::renounce_ownership::renounce_ownership;
 use crate::instructions::set_beneficiary::{set_beneficiary, ReqSetBeneficiary};
 use crate::instructions::set_destination_gas_configs::{set_destination_gas_configs, ReqSetDestinationGasConfigs};
+use crate::instructions::transfer_ownership::transfer_ownership;
 
 /// Instructions that can be performed on the Interchain Gas Paymaster
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
@@ -38,12 +41,19 @@ pub fn process_instruction(
             InterchainGasPaymasterInstruction::PayForGas(req) => pay_for_gas(program_id, accounts, req),
             InterchainGasPaymasterInstruction::Claim(req) => claim(program_id, accounts, req),
         }
-    } else {
+    } else if HookInstruction::try_from_slice(instruction_data).is_ok() {
         let instruction = HookInstruction::try_from_slice(instruction_data)?;
 
         match instruction {
             HookInstruction::PostDispatch(req) => post_dispatch(program_id, accounts, req),
             HookInstruction::QuoteDispatch(req) => quote_dispatch(program_id, accounts, req),
+        }
+    } else {
+        let instruction = OwnershipInstruction::try_from_slice(instruction_data)?;
+
+        match instruction {
+            OwnershipInstruction::TransferOwnership(req) => transfer_ownership(program_id, accounts, req),
+            OwnershipInstruction::RenounceOwnership(req) => renounce_ownership(program_id, accounts, req),
         }
     }
 }

@@ -14,7 +14,7 @@ use hyperlane_arch_mailbox::mailbox_pda_seeds;
 use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
 
-struct TestContext {
+pub struct TestContext {
     config: Config,
     client: ArchRpcClient,
 
@@ -69,7 +69,7 @@ static CTX: Lazy<TestContext> = Lazy::new(|| {
 });
 
 #[test]
-fn create_mailbox() {
+fn create_one_mailbox() {
     // ARRANGE
     let domain_id = 1234u32;
     let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
@@ -78,7 +78,7 @@ fn create_mailbox() {
     // ACT
     let instruction_data = borsh::to_vec(&MailboxInstruction::Create(ReqCreate {
         mailbox_id: Bytes32::from(mailbox_id),
-        local_domain: 1234,
+        local_domain: domain_id,
     })).unwrap();
 
     let initialize_tx = build_and_sign_transaction(
@@ -122,4 +122,62 @@ fn create_mailbox() {
 
     assert_eq!(mailbox_data.owner, Some(CTX.authority_pubkey));
     assert_eq!(mailbox_data.bump, mailbox_bump);
+}
+
+#[test]
+fn create_multiple_mailboxes() {
+    for (i, _) in (0..3).enumerate() {
+        // ARRANGE
+        let domain_id = 1234u32 + i as u32;
+        let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
+        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+
+        // ACT
+        let instruction_data = borsh::to_vec(&MailboxInstruction::Create(ReqCreate {
+            mailbox_id: Bytes32::from(mailbox_id),
+            local_domain: domain_id,
+        })).unwrap();
+
+        let initialize_tx = build_and_sign_transaction(
+            ArchMessage::new(
+                &[arch_program::instruction::Instruction {
+                    program_id: CTX.program_pubkey,
+                    accounts: vec![
+                        AccountMeta::new(mailbox_pubkey, false),
+                        AccountMeta::new(CTX.authority_pubkey, true),
+                        AccountMeta::new(Pubkey::system_program(), false),
+                    ],
+                    data: instruction_data,
+                }],
+                Some(CTX.authority_pubkey),
+                CTX.client.get_best_finalized_block_hash().unwrap()
+            ),
+            vec![CTX.authority_keypair.clone()],
+            CTX.config.network,
+        )
+            .expect("Failed to build and sign transaction");
+
+        let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+        let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+        println!("{:?}", processed_tx.logs);
+        assert_eq!(processed_tx.status, Status::Processed);
+
+        // ASSERT
+        let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
+        let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
+
+        assert_eq!(mailbox_data.mailbox_id, Bytes32::from(mailbox_id));
+        assert_eq!(mailbox_data.local_domain, domain_id);
+        assert_eq!(mailbox_data.nonce, 0);
+
+        assert_eq!(mailbox_data.default_ism, None);
+        assert_eq!(mailbox_data.default_hook, None);
+        assert_eq!(mailbox_data.required_hook, None);
+
+        assert_eq!(mailbox_data.latest_dispatched_message, Bytes32::zero());
+        assert_eq!(mailbox_data.process_sequence, 0);
+
+        assert_eq!(mailbox_data.owner, Some(CTX.authority_pubkey));
+        assert_eq!(mailbox_data.bump, mailbox_bump);
+    }
 }

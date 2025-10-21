@@ -7,7 +7,7 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster, InterchainGasPaymasterAccount};
-use hyperlane_arch_utils::accounts::{AccessControl};
+use hyperlane_arch_utils::ownership::{AccessControl};
 
 /// Instruction data for the set beneficiary instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]

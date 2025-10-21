@@ -7,3 +7,4 @@ pub mod types;
 pub mod metadata;
 pub mod interfaces;
 pub mod seeds;
+pub mod ownership;

@@ -6,8 +6,9 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_utils::accounts::{create_pda_account, AccessControl, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
 use hyperlane_arch_utils::message::Bytes32;
+use hyperlane_arch_utils::ownership::AccessControl;
 use crate::route_pda_seeds;
 use crate::state::route::{Route, RouteAccount};
 use crate::state::routing_ism::{RoutingIsm};

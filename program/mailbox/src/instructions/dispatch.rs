@@ -12,7 +12,6 @@ use arch_program::program::{invoke_signed};
 use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::mailbox::{Mailbox, MailboxAccount};
-use hyperlane_arch_utils::accounts::AccessControl;
 use hyperlane_arch_utils::{hook_pda_seeds};
 use hyperlane_arch_utils::interfaces::{HookInstruction, ReqPostDispatch};
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
@@ -66,8 +65,6 @@ pub fn dispatch(
 
     // Account 1: The owner account.
     let owner_info = next_account_info(account_iter)?;
-    // Errors if the owner account isn't correct or isn't a signer.
-    mailbox.ensure_owner_signer(owner_info)?;
 
     // Account 2: Required Hook PDA account.
     let system_program_info = next_account_info(account_iter)?;

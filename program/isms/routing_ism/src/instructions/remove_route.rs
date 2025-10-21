@@ -1,6 +1,7 @@
 use arch_program::{account::AccountInfo, entrypoint::{ProgramResult}, msg, program::{next_account_info}, pubkey::Pubkey};
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_utils::accounts::{close_pda_account, AccessControl};
+use hyperlane_arch_utils::accounts::{close_pda_account};
+use hyperlane_arch_utils::ownership::AccessControl;
 use crate::route_pda_seeds;
 use crate::state::route::{Route};
 use crate::state::routing_ism::{RoutingIsm};

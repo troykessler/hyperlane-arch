@@ -7,8 +7,8 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::mailbox::{Mailbox, MailboxAccount};
-use hyperlane_arch_utils::accounts::AccessControl;
 use hyperlane_arch_utils::message::Bytes32;
+use hyperlane_arch_utils::ownership::AccessControl;
 
 /// Instruction data for the Initialize instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]

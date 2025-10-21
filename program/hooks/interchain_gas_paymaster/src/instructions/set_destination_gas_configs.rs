@@ -7,7 +7,8 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster};
-use hyperlane_arch_utils::accounts::{create_pda_account, AccessControl, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::ownership::{AccessControl};
 use crate::destination_gas_config_pda_seeds;
 use crate::state::destination_gas_config::{DestinationGasConfig, DestinationGasConfigAccount, GasOracle};
 

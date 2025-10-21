@@ -1,4 +1,6 @@
 pub mod create;
+pub mod transfer_ownership;
+pub mod renounce_ownership;
 pub mod set_beneficiary;
 pub mod set_destination_gas_configs;
 pub mod pay_for_gas;
