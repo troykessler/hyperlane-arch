@@ -1,13 +1,14 @@
-program/mailbox/target
-program/hooks/merkle_tree_hook/target
-program/hooks/interchain_gas_paymaster/target
-program/isms/message_id_multisig_ism/target
-program/isms/merkle_root_multisig_ism/target
-program/isms/routing_ism/target
-program/isms/noop_ism/target
-program/tests/target
-program/tests/.program.json
-program/utils/target
+programs/mailbox/target
+programs/validator_announce/target
+programs/hooks/merkle_tree_hook/target
+programs/hooks/interchain_gas_paymaster/target
+programs/isms/message_id_multisig_ism/target
+programs/isms/merkle_root_multisig_ism/target
+programs/isms/routing_ism/target
+programs/isms/noop_ism/target
+programs/tests/target
+programs/tests/.program.json
+programs/utils/target
 
 ts-client/node_modules
 ts-client/dist
