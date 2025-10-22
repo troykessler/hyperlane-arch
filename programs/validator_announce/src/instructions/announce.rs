@@ -1,10 +1,5 @@
-use arch_program::{
-    account::AccountInfo,
-    entrypoint::{ProgramResult},
-    msg,
-    program::{next_account_info},
-    pubkey::Pubkey,
-};
+use arch_program::{account::AccountInfo, entrypoint::{ProgramResult}, msg, program::{next_account_info}, pubkey::Pubkey, system_instruction};
+use arch_program::program::invoke;
 use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
@@ -131,13 +126,29 @@ pub fn announce(
         validator_storage_locations_account.store(validator_storage_locations_info, false)?;
     } else {
         let mut validator_storage_locations = ValidatorStorageLocations::verify_account_and_fetch_inner(program_id, validator_storage_locations_info)?;
-        // since a storage account can only hold up to 10MB of data a denial of service attack is possible
+        // since a storage account can only hold up to 10MiB of data a denial of service attack is possible
         // if a malicious actor announces storage locations until the storage account is full.
         //
-        // This is unlikely however because the malicious actor would need to pay for the 10MB
+        // This is unlikely however because the malicious actor would need to pay for the 10MiB
         // storage gas and we could simply create a new validator announcement account and start over
         // if that happens.
         validator_storage_locations.storage_locations.push(req.storage_location);
+
+        // TODO: get the real rent excempt amount from validator_storage_locations.size() since minimum_rent() is not accurate, using 20 for now
+        let needed_lamports = (validator_storage_locations.size() * 20) as u64 - validator_storage_locations_info.lamports();
+
+        if **payer_info.try_borrow_lamports()? < needed_lamports {
+            return Err(ProgramError::InsufficientFunds.into());
+        }
+
+        msg!("Sending {} lamports from {:?} to {:?}", needed_lamports, payer_info.key, validator_storage_locations_info.key);
+
+        let result = invoke(
+            &system_instruction::transfer(payer_info.key, validator_storage_locations_info.key, needed_lamports),
+            &[payer_info.clone(), validator_storage_locations_info.clone(), system_program_info.clone()],
+        );
+        msg!("Transfer result: {:?}", result);
+
         ValidatorStorageLocationsAccount::from(validator_storage_locations).store(validator_storage_locations_info, true)?;
     }
 
