@@ -9,6 +9,17 @@ use hyperlane_arch_validator_announce::state::validator_storage_locations::Valid
 mod common;
 use crate::common::{announce_validator, create_validator_announce, CTX};
 
+/*
+* create_one_validator_announce
+* create_multiple_validator_announces
+* announce_new_validator_with_valid_signature
+* announce_new_validator_twice_with_same_storage_location
+* announce_new_validator_twice_with_new_storage_location
+* announce_new_validator_with_invalid_address
+* announce_new_validator_with_invalid_storage_location
+* announce_new_validator_with_invalid_signature
+ */
+
 #[test]
 fn create_one_validator_announce() {
     // ARRANGE
@@ -155,15 +166,13 @@ fn announce_new_validator_twice_with_same_storage_location() {
         signature: signature.clone(),
     }, Status::Processed);
 
-    // ACT
+    // ACT & ASSERT
     let (_, _) = announce_validator(ReqAnnounce {
         validator_announce_id: Bytes32::from(validator_announce_id),
         address,
         storage_location: storage_location.to_string(),
         signature: signature.clone(),
     }, Status::Failed("Error processing Instruction 0, error: instruction requires an uninitialized account".to_string()));
-
-    // ASSERT
 }
 
 #[test]
@@ -238,4 +247,138 @@ fn announce_new_validator_twice_with_new_storage_location() {
     assert_eq!(validator_storage_locations_data.validator_address, address);
     assert_eq!(validator_storage_locations_data.storage_locations.len(), 2);
     assert_eq!(validator_storage_locations_data.storage_locations[1], storage_location);
+}
+
+#[test]
+fn announce_new_validator_with_invalid_address() {
+    // ARRANGE
+    let (_, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
+
+    // we hardcode the mailbox and domain id here to have the same announcement digest for every test run
+    let mailbox_id = Bytes32::from(hex::decode("3aa17cd8507688d009e9169b2b7837ea67d345937c96ab7eaa083004ee559122").unwrap().as_slice());
+    let domain_id = 1337u32;
+
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id,
+        local_domain: domain_id,
+    });
+
+    // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
+
+    // Address:     0x62E01F8dE359b19544D2283BA964275079D84229
+    // Private key: 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4
+
+    // take new wallet address here to trigger error
+    let address_bytes: [u8; 20] = hex::decode("f763E7c400dd848b451A1e7bC67f589889bb5Aa9")
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let invalid_address = EthAddress::from(address_bytes);
+    let storage_location = "s3://test-storage-location";
+
+    // let announcement_digest = announcement_digest(&storage_location, domain_id, mailbox_id);
+    // println!("announcement digest: 0x{}", hex::encode(announcement_digest));
+    // -> 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357
+
+    // cast wallet sign 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357 --private-key 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4 --no-hash
+    // -> 0x467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c
+    let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
+
+    // ACT & ASSERT
+    let (_, _) = announce_validator(ReqAnnounce {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        address: invalid_address,
+        storage_location: storage_location.to_string(),
+        signature,
+    }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3f0".to_string()));
+}
+
+#[test]
+fn announce_new_validator_with_invalid_storage_location() {
+    // ARRANGE
+    let (_, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
+
+    // we hardcode the mailbox and domain id here to have the same announcement digest for every test run
+    let mailbox_id = Bytes32::from(hex::decode("3aa17cd8507688d009e9169b2b7837ea67d345937c96ab7eaa083004ee559122").unwrap().as_slice());
+    let domain_id = 1337u32;
+
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id,
+        local_domain: domain_id,
+    });
+
+    // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
+
+    // Address:     0x62E01F8dE359b19544D2283BA964275079D84229
+    // Private key: 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4
+
+    let address_bytes: [u8; 20] = hex::decode("62E01F8dE359b19544D2283BA964275079D84229")
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let address = EthAddress::from(address_bytes);
+    let invalid_storage_location = "s3://test-storage-location-invalid";
+
+    // let announcement_digest = announcement_digest(&storage_location, domain_id, mailbox_id);
+    // println!("announcement digest: 0x{}", hex::encode(announcement_digest));
+    // -> 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357
+
+    // cast wallet sign 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357 --private-key 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4 --no-hash
+    // -> 0x467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c
+    let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
+
+    // ACT & ASSERT
+    let (_, _) = announce_validator(ReqAnnounce {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        address,
+        storage_location: invalid_storage_location.to_string(),
+        signature,
+    }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3f0".to_string()));
+}
+
+#[test]
+fn announce_new_validator_with_invalid_signature() {
+    // ARRANGE
+    let (_, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
+
+    // we hardcode the mailbox and domain id here to have the same announcement digest for every test run
+    let mailbox_id = Bytes32::from(hex::decode("3aa17cd8507688d009e9169b2b7837ea67d345937c96ab7eaa083004ee559122").unwrap().as_slice());
+    let domain_id = 1337u32;
+
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id,
+        local_domain: domain_id,
+    });
+
+    // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
+
+    // Address:     0x62E01F8dE359b19544D2283BA964275079D84229
+    // Private key: 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4
+
+    let address_bytes: [u8; 20] = hex::decode("62E01F8dE359b19544D2283BA964275079D84229")
+        .unwrap()
+        .try_into()
+        .unwrap();
+    let address = EthAddress::from(address_bytes);
+    let storage_location = "s3://test-storage-location-invalid";
+
+    // let announcement_digest = announcement_digest(&storage_location, domain_id, mailbox_id);
+    // println!("announcement digest: 0x{}", hex::encode(announcement_digest));
+    // -> 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357
+
+    // cast wallet sign 0x701e8531845644dec9fe9d98cab46d2a798b5d688499942253ae624cc6639357 --private-key 0xf9543fd89448ca678be87e46bb576fff01494e85ce29e5e8f9ea0d43da2612a4 --no-hash
+    // -> 0x467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c
+    // but take different invalid signature here
+    let invalid_signature = hex::decode("116e02ff4e34fcd65b6f90de611b238d0aac083533a2daad2c36b9f05d3bbfd775283174a4cca0cab5dff0dbcd3b0548c0554171f53a6662b70f656d306701f01b").unwrap();
+
+    // ACT & ASSERT
+    let (_, _) = announce_validator(ReqAnnounce {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        address,
+        storage_location: storage_location.to_string(),
+        signature: invalid_signature,
+    }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3f0".to_string()));
 }

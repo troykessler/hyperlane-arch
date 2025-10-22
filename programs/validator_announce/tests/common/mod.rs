@@ -143,10 +143,12 @@ pub fn announce_validator(req: ReqAnnounce, assert_status: Status) -> (Pubkey, P
     println!("announce: {:?}", processed_tx.logs);
     assert_eq!(processed_tx.status, assert_status);
 
-    let validator_announce_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
-    let validator_announce_data = ValidatorStorageLocationsAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
+    if assert_status == Status::Processed {
+        let validator_announce_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
+        let validator_announce_data = ValidatorStorageLocationsAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
 
-    assert_eq!(validator_announce_data.bump, validator_storage_locations_bump);
+        assert_eq!(validator_announce_data.bump, validator_storage_locations_bump);
+    }
 
     (validator_announce_pubkey, validator_storage_locations_pubkey)
 }
