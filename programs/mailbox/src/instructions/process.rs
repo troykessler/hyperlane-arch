@@ -99,6 +99,7 @@ pub fn process(
         return Err(ProgramError::AccountAlreadyInitialized)
     }
 
+    // TODO: do we need to store the message id and the bump seed here?
     let processed_message_account = ProcessedMessageAccount::from(ProcessedMessage {
         message_id,
         bump: processed_message_bump,

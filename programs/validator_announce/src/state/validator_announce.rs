@@ -14,6 +14,8 @@ pub struct ValidatorAnnounce {
 
     /// The id of the mailbox.
     pub mailbox_id: Bytes32,
+    /// The local domain of the mailbox.
+    pub local_domain: u32,
 
     /// The bump seed of the ValidatorAnnounce PDA.
     pub bump: u8,
@@ -23,8 +25,9 @@ impl SizedData for ValidatorAnnounce {
     fn size(&self) -> usize {
         // 32 byte validator_announce_id
         // 32 byte mailbox_id
+        // 4 byte local_domain
         // 1 byte bump seed
-        32 + 32 + 1
+        32 + 32 + 4 + 1
     }
 }
 

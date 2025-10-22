@@ -19,6 +19,8 @@ pub enum ValidatorAnnounceError {
     InvalidDomain,
     /// Message version is invalid
     InvalidMessageVersion,
+    /// Signer does not match the address
+    InvalidSigner,
 }
 
 impl From<ValidatorAnnounceError> for ProgramError {
@@ -31,6 +33,7 @@ impl From<ValidatorAnnounceError> for ProgramError {
             ValidatorAnnounceError::InsufficientFees => 1005,
             ValidatorAnnounceError::InvalidDomain => 1006,
             ValidatorAnnounceError::InvalidMessageVersion => 1007,
+            ValidatorAnnounceError::InvalidSigner => 1008,
         })
     }
 }

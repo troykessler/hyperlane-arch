@@ -4,12 +4,14 @@ use arch_program::{
     pubkey::Pubkey,
 };
 use borsh::{BorshDeserialize, BorshSerialize};
+use crate::instructions::announce::{announce, ReqAnnounce};
 use crate::instructions::create::{ReqCreate, create};
 
 /// Instructions that can be performed on the ValidatorAnnounce
 #[derive(BorshSerialize, BorshDeserialize, Debug, PartialEq)]
 pub enum ValidatorAnnounceInstruction {
     Create(ReqCreate),
+    Announce(ReqAnnounce),
 }
 
 pub fn process_instruction(
@@ -21,5 +23,6 @@ pub fn process_instruction(
 
     match instruction {
         ValidatorAnnounceInstruction::Create(req) => create(program_id, accounts, req),
+        ValidatorAnnounceInstruction::Announce(req) => announce(program_id, accounts, req),
     }
 }

@@ -57,6 +57,7 @@ pub fn create(
     let validator_announce_account = ValidatorAnnounceAccount::from(ValidatorAnnounce {
         validator_announce_id: req.validator_announce_id,
         mailbox_id: req.mailbox_id,
+        local_domain: req.local_domain,
         bump: validator_announce_bump,
     });
 
