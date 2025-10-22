@@ -44,13 +44,12 @@ pub fn announce(
 ) -> ProgramResult {
     let account_iter = &mut accounts.iter();
 
+    // Account 0: Validator Announce PDA account.
     let validator_announce_info = next_account_info(account_iter)?;
     let validator_announce = ValidatorAnnounce::verify_account_and_fetch_inner(program_id, validator_announce_info)?;
 
+    // Account 1: Payer account.
     let payer_info = next_account_info(account_iter)?;
-    let announcement_info = next_account_info(account_iter)?;
-    let validator_storage_locations_info = next_account_info(account_iter)?;
-    let system_program_info = next_account_info(account_iter)?;
 
     // Verify account permissions
     if !payer_info.is_writable {
@@ -60,6 +59,15 @@ pub fn announce(
     if !payer_info.is_signer {
         return Err(ValidatorAnnounceError::UnauthorizedAccess.into());
     }
+
+    // Account 2: Announcement Replay PDA account.
+    let announcement_info = next_account_info(account_iter)?;
+
+    // Account 3: Validator Storage Locations PDA account.
+    let validator_storage_locations_info = next_account_info(account_iter)?;
+
+    // Account 4: System Program account.
+    let system_program_info = next_account_info(account_iter)?;
 
     // check if announcement is getting replayed
     let announcement_id = hash_concat(req.address, &req.storage_location);
