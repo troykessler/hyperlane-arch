@@ -113,11 +113,20 @@ pub fn announce(
 
         let validator_storage_locations_account = ValidatorStorageLocationsAccount::from(ValidatorStorageLocations {
             validator_announce_id: validator_announce.validator_announce_id,
-            validator_address: Bytes32::from(req.address.as_ref()),
+            validator_address: req.address,
 
             storage_locations: vec![req.storage_location],
             bump: validator_storage_locations_bump,
         });
+
+        create_pda_account(
+            payer_info,
+            validator_storage_locations_account.size(),
+            program_id,
+            system_program_info,
+            validator_storage_locations_info,
+            validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref(), validator_storage_locations_bump),
+        )?;
 
         validator_storage_locations_account.store(validator_storage_locations_info, false)?;
     } else {

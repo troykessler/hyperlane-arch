@@ -9,7 +9,7 @@ use hyperlane_arch_utils::message::Bytes32;
 use once_cell::sync::Lazy;
 use hyperlane_arch_validator_announce::instructions::create::ReqCreate;
 use hyperlane_arch_validator_announce::processor::ValidatorAnnounceInstruction;
-use hyperlane_arch_validator_announce::state::validator_announce::ValidatorAnnounceAccount;
+use hyperlane_arch_validator_announce::state::validator_announce::{ValidatorAnnounce, ValidatorAnnounceAccount};
 use hyperlane_arch_validator_announce::validator_announce_pda_seeds;
 
 pub struct TestContext {
@@ -92,7 +92,7 @@ pub fn create_validator_announce_with_calldata(validator_announce_id: Pubkey, in
 
     let txid = CTX.client.send_transaction(initialize_tx).unwrap();
     let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
-    println!("{:?}", processed_tx.logs);
+    println!("create {:?}", processed_tx.logs);
     assert_eq!(processed_tx.status, Status::Processed);
 
     let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
@@ -103,10 +103,10 @@ pub fn create_validator_announce_with_calldata(validator_announce_id: Pubkey, in
     validator_announce_pubkey
 }
 
-pub fn create_validator_announce() -> UntweakedKeypair {
-    let (validator_announce_keypair, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
+pub fn create_validator_announce() -> (Pubkey, Box<ValidatorAnnounce>) {
+    let (_, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
     let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
-    let domain_id = 1234u32;
+    let domain_id = 1337u32;
 
     let instruction_data = borsh::to_vec(&ValidatorAnnounceInstruction::Create(ReqCreate {
         validator_announce_id: Bytes32::from(validator_announce_id),
@@ -123,5 +123,5 @@ pub fn create_validator_announce() -> UntweakedKeypair {
     assert_eq!(validator_announce_data.mailbox_id, Bytes32::from(mailbox_id));
     assert_eq!(validator_announce_data.local_domain, domain_id);
 
-    validator_announce_keypair
+    (validator_announce_pubkey, validator_announce_data)
 }

@@ -5,7 +5,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 
 pub const ETH_ADDRESS_BYTES: usize = 20;
 
-#[derive(BorshDeserialize, BorshSerialize, Debug, Clone, PartialEq, Eq, Copy, Hash, PartialOrd, Ord)]
+#[derive(BorshDeserialize, BorshSerialize, Debug, Clone, PartialEq, Eq, Copy, Hash, PartialOrd, Ord, Default)]
 pub struct EthAddress([u8; ETH_ADDRESS_BYTES]);
 
 impl From<Hash> for EthAddress {

@@ -3,6 +3,7 @@ use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
+use hyperlane_arch_utils::eth::EthAddress;
 use hyperlane_arch_utils::message::Bytes32;
 pub type ValidatorStorageLocationsAccount = AccountData<ValidatorStorageLocations>;
 
@@ -11,7 +12,7 @@ pub struct ValidatorStorageLocations {
     /// The id of the validator announcement.
     pub validator_announce_id: Bytes32,
     /// The address of the validator.
-    pub validator_address: Bytes32,
+    pub validator_address: EthAddress,
     
     /// The storage locations of the validator.
     pub storage_locations: Vec<String>,
