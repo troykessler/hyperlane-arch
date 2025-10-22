@@ -73,7 +73,7 @@ pub fn announce(
     let announcement_id = hash_concat(req.address, &req.storage_location);
 
     let (announcement_key, announcement_bump) =
-        Pubkey::find_program_address(announcement_pda_seeds!(announcement_id), program_id);
+        Pubkey::find_program_address(announcement_pda_seeds!(validator_announce.validator_announce_id, announcement_id), program_id);
 
     assert!(announcement_info.key.eq(&announcement_key));
 
@@ -90,7 +90,7 @@ pub fn announce(
         program_id,
         system_program_info,
         announcement_info,
-        announcement_pda_seeds!(announcement_id, announcement_bump),
+        announcement_pda_seeds!(validator_announce.validator_announce_id, announcement_id, announcement_bump),
     )?;
 
     announcement_account.store(announcement_info, false)?;

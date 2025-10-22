@@ -18,22 +18,24 @@ impl SizedData for Announcement {
 /// PDA seeds for the ValidatorAnnounce account.
 #[macro_export]
 macro_rules! announcement_pda_seeds {
-    ($announcement_id:expr) => {{
+    ($validator_announce_id:expr, $announcement_id:expr) => {{
         &[
             b"hyperlane",
             b"-",
             b"announcement",
             b"-",
+            $validator_announce_id.as_ref(),
             $announcement_id.as_ref(),
         ]
     }};
 
-    ($announcement_id:expr, $bump_seed:expr) => {{
+    ($validator_announce_id:expr, $announcement_id:expr, $bump_seed:expr) => {{
         &[
             b"hyperlane",
             b"-",
             b"announcement",
             b"-",
+            $validator_announce_id.as_ref(),
             $announcement_id.as_ref(),
             &[$bump_seed],
         ]
