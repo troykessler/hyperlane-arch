@@ -5,6 +5,7 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::ValidatorAnnounceError;
 use crate::state::validator_announce::{ValidatorAnnounce, ValidatorAnnounceAccount};
@@ -53,6 +54,10 @@ pub fn create(
         Pubkey::find_program_address(validator_announce_pda_seeds!(req.validator_announce_id), program_id);
 
     assert!(validator_announce_info.key.eq(&validator_announce_key));
+
+    if !ValidatorAnnounce::verify_account_uninitialized(validator_announce_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     let validator_announce_account = ValidatorAnnounceAccount::from(ValidatorAnnounce {
         validator_announce_id: req.validator_announce_id,

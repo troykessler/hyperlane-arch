@@ -80,4 +80,14 @@ impl ValidatorAnnounce {
 
         Ok(*validator_announce)
     }
+
+    /// Verifies that the given account is still uninitialized.
+    pub fn verify_account_uninitialized(
+        validator_storage_locations_account_info: &AccountInfo<'_>,
+    ) -> Result<bool, ProgramError> {
+        if validator_storage_locations_account_info.data_is_empty() && validator_storage_locations_account_info.owner == &Pubkey::system_program() {
+            return Ok(true);
+        }
+        Ok(false)
+    }
 }

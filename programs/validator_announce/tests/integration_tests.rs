@@ -32,7 +32,7 @@ fn create_one_validator_announce() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id: Bytes32::from(mailbox_id),
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // ASSERT
     let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
@@ -41,6 +41,28 @@ fn create_one_validator_announce() {
     assert_eq!(validator_announce_data.validator_announce_id, Bytes32::from(validator_announce_id));
     assert_eq!(validator_announce_data.mailbox_id, Bytes32::from(mailbox_id));
     assert_eq!(validator_announce_data.local_domain, domain_id);
+}
+
+#[test]
+fn create_one_validator_announce_with_same_id() {
+    // ARRANGE
+    let (_, validator_announce_id, _) = generate_new_keypair(CTX.config.network);
+    let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
+
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id: Bytes32::from(mailbox_id),
+        local_domain: 1337u32,
+    }, Status::Processed);
+
+    let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
+
+    // ACT & ASSERT
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id: Bytes32::from(mailbox_id),
+        local_domain: 1338u32,
+    }, Status::Failed("Error processing Instruction 0, error: instruction requires an uninitialized account".to_string()));
 }
 
 #[test]
@@ -56,7 +78,7 @@ fn create_multiple_validator_announces() {
             validator_announce_id: Bytes32::from(validator_announce_id),
             mailbox_id: Bytes32::from(mailbox_id),
             local_domain: domain_id,
-        });
+        }, Status::Processed);
 
         // ASSERT
         let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
@@ -81,7 +103,7 @@ fn announce_new_validator_with_valid_signature() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 
@@ -137,7 +159,7 @@ fn announce_new_validator_twice_with_same_storage_location() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 
@@ -188,7 +210,7 @@ fn announce_new_validator_twice_with_new_storage_location() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 
@@ -262,7 +284,7 @@ fn announce_new_validator_with_invalid_address() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 
@@ -307,7 +329,7 @@ fn announce_new_validator_with_invalid_storage_location() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 
@@ -351,7 +373,7 @@ fn announce_new_validator_with_invalid_signature() {
         validator_announce_id: Bytes32::from(validator_announce_id),
         mailbox_id,
         local_domain: domain_id,
-    });
+    }, Status::Processed);
 
     // For creating the test signatures cast was used: https://getfoundry.sh/cast/overview
 

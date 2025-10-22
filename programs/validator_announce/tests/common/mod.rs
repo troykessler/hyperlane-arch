@@ -70,7 +70,7 @@ pub static CTX: Lazy<TestContext> = Lazy::new(|| {
     }
 });
 
-pub fn create_validator_announce(req: ReqCreate) -> Pubkey {
+pub fn create_validator_announce(req: ReqCreate, assert_status: Status) -> Pubkey {
     let (validator_announce_pubkey, validator_announce_bump) = Pubkey::find_program_address(validator_announce_pda_seeds!(req.validator_announce_id), &CTX.program_pubkey);
 
     let instruction_data = borsh::to_vec(&ValidatorAnnounceInstruction::Create(req)).unwrap();
@@ -97,12 +97,14 @@ pub fn create_validator_announce(req: ReqCreate) -> Pubkey {
     let txid = CTX.client.send_transaction(initialize_tx).unwrap();
     let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
     println!("create {:?}", processed_tx.logs);
-    assert_eq!(processed_tx.status, Status::Processed);
+    assert_eq!(processed_tx.status, assert_status);
 
-    let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
-    let validator_announce_data = ValidatorAnnounceAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
-
-    assert_eq!(validator_announce_data.bump, validator_announce_bump);
+    if assert_status == Status::Processed {
+        let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
+        let validator_announce_data = ValidatorAnnounceAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
+    
+        assert_eq!(validator_announce_data.bump, validator_announce_bump);
+    }
 
     validator_announce_pubkey
 }
