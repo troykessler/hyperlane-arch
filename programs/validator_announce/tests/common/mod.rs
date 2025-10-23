@@ -6,6 +6,7 @@ use arch_program::pubkey::Pubkey;
 use arch_program::sanitized::ArchMessage;
 use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
 use hyperlane_arch_utils::eth::{hash_concat};
+use hyperlane_arch_utils::message::Bytes32;
 use once_cell::sync::Lazy;
 use hyperlane_arch_validator_announce::instructions::create::ReqCreate;
 use hyperlane_arch_validator_announce::processor::ValidatorAnnounceInstruction;
@@ -21,6 +22,13 @@ pub struct TestContext {
     pub program_pubkey: Pubkey,
     pub authority_keypair: UntweakedKeypair,
     pub authority_pubkey: Pubkey,
+}
+
+impl TestContext {
+    pub fn generate_random_id(&self) -> Bytes32 {
+        let (_, id, _) = generate_new_keypair(self.config.network);
+        Bytes32::from(id)
+    }
 }
 
 pub static CTX: Lazy<TestContext> = Lazy::new(|| {
