@@ -16,11 +16,6 @@ use hyperlane_arch_mailbox::mailbox_pda_seeds;
 use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
 
-pub fn generate_random_id() -> Bytes32 {
-    let (_, id, _) = generate_new_keypair(CTX.config.network);
-    Bytes32::from(id)
-}
-
 pub struct TestContext {
     pub config: Config,
     pub client: ArchRpcClient,
@@ -28,6 +23,13 @@ pub struct TestContext {
     pub program_pubkey: Pubkey,
     pub authority_keypair: UntweakedKeypair,
     pub authority_pubkey: Pubkey,
+}
+
+impl TestContext {
+    pub fn generate_random_id(&self) -> Bytes32 {
+        let (_, id, _) = generate_new_keypair(self.config.network);
+        Bytes32::from(id)
+    }
 }
 
 pub static CTX: Lazy<TestContext> = Lazy::new(|| {

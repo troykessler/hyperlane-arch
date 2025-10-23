@@ -7,12 +7,12 @@ use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
 use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
 
-use crate::common::{create_mailbox, generate_random_id, renounce_ownership, set_required_hook, CTX};
+use crate::common::{create_mailbox, renounce_ownership, set_required_hook, CTX};
 
 #[test]
 fn set_first_required_hook() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let mailbox_pubkey = create_mailbox(ReqCreate {
@@ -20,7 +20,7 @@ fn set_first_required_hook() {
         local_domain: domain_id,
     }, Status::Processed);
 
-    let required_hook_id = generate_random_id();
+    let required_hook_id = CTX.generate_random_id();
 
     // ACT
     set_required_hook(mailbox_id, ReqSetRequiredHook {required_hook: required_hook_id}, Status::Processed);
@@ -35,7 +35,7 @@ fn set_first_required_hook() {
 #[test]
 fn overwrite_existing_required_hook() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let mailbox_pubkey = create_mailbox(ReqCreate {
@@ -43,12 +43,12 @@ fn overwrite_existing_required_hook() {
         local_domain: domain_id,
     }, Status::Processed);
 
-    let required_hook_id = generate_random_id();
+    let required_hook_id = CTX.generate_random_id();
 
     set_required_hook(mailbox_id, ReqSetRequiredHook {required_hook: required_hook_id}, Status::Processed);
 
     // ACT
-    let new_required_hook_id = generate_random_id();
+    let new_required_hook_id = CTX.generate_random_id();
     set_required_hook(mailbox_id, ReqSetRequiredHook {required_hook: new_required_hook_id}, Status::Processed);
 
     // ASSERT
@@ -61,7 +61,7 @@ fn overwrite_existing_required_hook() {
 #[test]
 fn set_required_hook_with_invalid_owner() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let mailbox_pubkey = create_mailbox(ReqCreate {
@@ -69,7 +69,7 @@ fn set_required_hook_with_invalid_owner() {
         local_domain: domain_id,
     }, Status::Processed);
 
-    let required_hook_id = generate_random_id();
+    let required_hook_id = CTX.generate_random_id();
 
     let (invalid_owner_keypair, invalid_owner_pubkey, _) = generate_new_keypair(CTX.config.network);
     CTX.client
@@ -114,8 +114,8 @@ fn set_required_hook_with_invalid_owner() {
 #[test]
 fn set_required_hook_on_invalid_mailbox() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
-    let required_hook_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
+    let required_hook_id = CTX.generate_random_id();
 
     // ACT & ASSERT
     set_required_hook(
@@ -128,7 +128,7 @@ fn set_required_hook_on_invalid_mailbox() {
 #[test]
 fn set_required_hook_with_ownership_renounced() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let mailbox_pubkey = create_mailbox(ReqCreate {
@@ -136,7 +136,7 @@ fn set_required_hook_with_ownership_renounced() {
         local_domain: domain_id,
     }, Status::Processed);
 
-    let required_hook_id = generate_random_id();
+    let required_hook_id = CTX.generate_random_id();
 
     renounce_ownership(mailbox_id);
 

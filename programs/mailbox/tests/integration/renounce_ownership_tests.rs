@@ -4,12 +4,12 @@ use arch_sdk::{build_and_sign_transaction, generate_new_keypair, Status};
 use hyperlane_arch_utils::ownership::{OwnershipInstruction, ReqRenounceOwnership};
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
-use crate::common::{create_mailbox, generate_random_id, renounce_ownership, CTX};
+use crate::common::{create_mailbox, renounce_ownership, CTX};
 
 #[test]
 fn renounce_ownership_from_valid_owner() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let _ = create_mailbox(ReqCreate {
@@ -24,7 +24,7 @@ fn renounce_ownership_from_valid_owner() {
 #[test]
 fn renounce_ownership_from_invalid_owner() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     let mailbox_pubkey = create_mailbox(ReqCreate {

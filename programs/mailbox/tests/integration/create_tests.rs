@@ -3,12 +3,12 @@ use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
 use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
 
-use crate::common::{create_mailbox, generate_random_id, CTX};
+use crate::common::{create_mailbox, CTX};
 
 #[test]
 fn create_one_mailbox() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
     let domain_id = 1337u32;
 
     // ACT
@@ -38,7 +38,7 @@ fn create_one_mailbox() {
 #[test]
 fn create_one_mailbox_with_same_id() {
     // ARRANGE
-    let mailbox_id = generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
 
     let _ = create_mailbox(ReqCreate {
         mailbox_id,
@@ -56,7 +56,7 @@ fn create_one_mailbox_with_same_id() {
 fn create_multiple_mailboxes() {
     for (i, _) in (0..3).enumerate() {
         // ARRANGE
-        let mailbox_id = generate_random_id();
+        let mailbox_id = CTX.generate_random_id();
         let domain_id = 1337u32 + i as u32;
 
         // ACT

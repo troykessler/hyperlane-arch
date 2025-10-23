@@ -1,6 +1,6 @@
 #[cfg(not(feature = "no-entrypoint"))]
 use arch_program::entrypoint;
-
+#[cfg(not(feature = "no-entrypoint"))]
 use processor::process_instruction;
 
 pub mod instructions;
