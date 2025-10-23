@@ -17,6 +17,8 @@ pub enum NoopIsmError {
     InsufficientFees,
     /// Verify not accepted
     VerifyNotAccepted,
+    /// Invalid message
+    InvalidMessage,
 }
 
 impl From<NoopIsmError> for ProgramError {
@@ -28,6 +30,7 @@ impl From<NoopIsmError> for ProgramError {
             NoopIsmError::InvalidAccount => 1004,
             NoopIsmError::InsufficientFees => 1005,
             NoopIsmError::VerifyNotAccepted => 1006,
+            NoopIsmError::InvalidMessage => 1007,
         })
     }
 }

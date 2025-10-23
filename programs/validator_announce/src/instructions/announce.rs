@@ -6,7 +6,6 @@ use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initiali
 use crate::error::ValidatorAnnounceError;
 use crate::{announcement_pda_seeds, validator_storage_locations_pda_seeds};
 use hyperlane_arch_utils::eth::{announcement_digest, hash_concat, EthAddress, Secp256k1Signature};
-use hyperlane_arch_utils::message::Bytes32;
 use crate::state::announcement::{Announcement, AnnouncementAccount};
 use crate::state::validator_announce::ValidatorAnnounce;
 use crate::state::validator_storage_locations::{ValidatorStorageLocations, ValidatorStorageLocationsAccount};
@@ -14,8 +13,6 @@ use crate::state::validator_storage_locations::{ValidatorStorageLocations, Valid
 /// Instruction data for the announce instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
 pub struct ReqAnnounce {
-    /// The id of the validator announce.
-    pub validator_announce_id: Bytes32,
     /// The address of the validator.
     pub address: EthAddress,
     /// The storage location to announce.

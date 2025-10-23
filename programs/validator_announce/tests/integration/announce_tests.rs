@@ -43,8 +43,7 @@ fn announce_new_validator_with_valid_signature() {
     let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
 
     // ACT
-    let (validator_announce_pubkey, validator_storage_locations_pubkey) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (validator_announce_pubkey, validator_storage_locations_pubkey) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature,
@@ -98,16 +97,14 @@ fn announce_new_validator_twice_with_same_storage_location() {
     // -> 0x467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c
     let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
 
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature: signature.clone(),
     }, Status::Processed);
 
     // ACT & ASSERT
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature: signature.clone(),
@@ -149,8 +146,7 @@ fn announce_new_validator_twice_with_new_storage_location() {
     // -> 0x467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c
     let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
 
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature: signature.clone(),
@@ -168,8 +164,7 @@ fn announce_new_validator_twice_with_new_storage_location() {
     let signature = hex::decode("61ba5463eb0eef489ba67675bf002afaffc1bb35eb65359ea3c7fc9f3b91a98802241ffb25b50704a345db9fcba1bddc82af29a95895f5e53d14c0fe8a8cc4e71c").unwrap();
 
     // ACT
-    let (validator_announce_pubkey, validator_storage_locations_pubkey) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (validator_announce_pubkey, validator_storage_locations_pubkey) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature: signature.clone(),
@@ -225,8 +220,7 @@ fn announce_new_validator_with_invalid_address() {
     let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
 
     // ACT & ASSERT
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address: invalid_address,
         storage_location: storage_location.to_string(),
         signature,
@@ -269,8 +263,7 @@ fn announce_new_validator_with_invalid_storage_location() {
     let signature = hex::decode("467f73ba318b457ffd5f3326df881e486a51b4a63b5eb7d0360fab391bceb5806064c72710827c284df2bfada8e6947c7eb371b06331e595b15261a3bfaa4a3a1c").unwrap();
 
     // ACT & ASSERT
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: invalid_storage_location.to_string(),
         signature,
@@ -314,8 +307,7 @@ fn announce_new_validator_with_invalid_signature() {
     let invalid_signature = hex::decode("116e02ff4e34fcd65b6f90de611b238d0aac083533a2daad2c36b9f05d3bbfd775283174a4cca0cab5dff0dbcd3b0548c0554171f53a6662b70f656d306701f01b").unwrap();
 
     // ACT & ASSERT
-    let (_, _) = announce_validator(ReqAnnounce {
-        validator_announce_id: Bytes32::from(validator_announce_id),
+    let (_, _) = announce_validator(validator_announce_id, ReqAnnounce {
         address,
         storage_location: storage_location.to_string(),
         signature: invalid_signature,

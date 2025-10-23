@@ -117,13 +117,13 @@ pub fn create_validator_announce(req: ReqCreate, assert_status: Status) -> Pubke
     validator_announce_pubkey
 }
 
-pub fn announce_validator(req: ReqAnnounce, assert_status: Status) -> (Pubkey, Pubkey) {
-    let (validator_announce_pubkey, _) = Pubkey::find_program_address(validator_announce_pda_seeds!(req.validator_announce_id), &CTX.program_pubkey);
+pub fn announce_validator(validator_announce_id: Bytes32, req: ReqAnnounce, assert_status: Status) -> (Pubkey, Pubkey) {
+    let (validator_announce_pubkey, _) = Pubkey::find_program_address(validator_announce_pda_seeds!(validator_announce_id), &CTX.program_pubkey);
 
     let announcement_id = hash_concat(&req.address, &req.storage_location);
 
-    let (announcement_pubkey, _) = Pubkey::find_program_address(announcement_pda_seeds!(req.validator_announce_id, announcement_id), &CTX.program_pubkey);
-    let (validator_storage_locations_pubkey, validator_storage_locations_bump) = Pubkey::find_program_address(validator_storage_locations_pda_seeds!(req.validator_announce_id, req.address), &CTX.program_pubkey);
+    let (announcement_pubkey, _) = Pubkey::find_program_address(announcement_pda_seeds!(validator_announce_id, announcement_id), &CTX.program_pubkey);
+    let (validator_storage_locations_pubkey, validator_storage_locations_bump) = Pubkey::find_program_address(validator_storage_locations_pda_seeds!(validator_announce_id, req.address), &CTX.program_pubkey);
 
     let instruction_data = borsh::to_vec(&ValidatorAnnounceInstruction::Announce(req)).unwrap();
 

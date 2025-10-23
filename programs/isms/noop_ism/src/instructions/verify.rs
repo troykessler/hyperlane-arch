@@ -24,7 +24,7 @@ pub fn verify(
     let account_iter = &mut accounts.iter();
 
     let noop_ism_info = next_account_info(account_iter)?;
-    let _noop_ism = NoopIsm::verify_account_and_fetch_inner(program_id, noop_ism_info)?;
+    let _ = NoopIsm::verify_account_and_fetch_inner(program_id, noop_ism_info)?;
 
     let payer_info = next_account_info(account_iter)?;
 
@@ -37,6 +37,7 @@ pub fn verify(
         return Err(NoopIsmError::UnauthorizedAccess.into());
     }
 
+    // TODO: can we return a custom error here? currently panicking if message is invalid
     let message: HyperlaneMessage = req.message.into();
 
     set_return_data(borsh::to_vec(&true)?.as_slice());

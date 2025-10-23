@@ -5,9 +5,10 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{NoopIsmError};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_utils::types::IsmTypes;
@@ -49,6 +50,10 @@ pub fn create(
         Pubkey::find_program_address(ism_pda_seeds!(req.ism_id), program_id);
 
     assert!(noop_ism_info.key.eq(&noop_ism_key));
+
+    if is_pda_account_initialized(noop_ism_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     let noop_ism_account = NoopIsmAccount::from(NoopIsm {
         noop_ism_id: req.ism_id,

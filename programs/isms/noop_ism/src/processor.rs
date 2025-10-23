@@ -19,6 +19,7 @@ pub fn process_instruction(
     accounts: &[AccountInfo],
     instruction_data: &[u8],
 ) -> ProgramResult {
+    // TODO: add module type getter and remove from state?
     if NoopIsmInstruction::try_from_slice(instruction_data).is_ok() {
         let instruction = NoopIsmInstruction::try_from_slice(instruction_data)?;
 
