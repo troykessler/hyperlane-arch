@@ -49,10 +49,10 @@ pub trait AccessControl {
     fn transfer_ownership(
         &mut self,
         maybe_existing_owner: &AccountInfo,
-        new_owner: Option<Pubkey>,
+        new_owner: Pubkey,
     ) -> Result<(), ProgramError> {
         self.ensure_owner_signer(maybe_existing_owner)?;
-        self.set_owner(new_owner)?;
+        self.set_owner(Some(new_owner))?;
         msg!("Ownership transferred to {:?}", new_owner);
         Ok(())
     }

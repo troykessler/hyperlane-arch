@@ -26,7 +26,7 @@ pub fn transfer_ownership(
     // Account 1: The owner account.
     let owner_info = next_account_info(account_iter)?;
 
-    mailbox.transfer_ownership(owner_info, Some(req.new_owner))?;
+    mailbox.transfer_ownership(owner_info, req.new_owner)?;
     MailboxAccount::from(mailbox).store(mailbox_info, false)?;
 
     Ok(())
