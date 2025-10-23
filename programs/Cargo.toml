@@ -1,0 +1,17 @@
+[workspace]
+members = [
+    "utils",
+    "mailbox",
+    "validator_announce"
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+arch_program = "=0.5.12"
+borsh = { version = "1.5.7", features = ["derive"] }
+arch_sdk = { version = "=0.5.12" }
+once_cell = { version = "1.21.3" }
+hex = {version = "0.4.3"}

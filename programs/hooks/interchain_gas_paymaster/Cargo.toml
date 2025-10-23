@@ -17,5 +17,3 @@ serial_test = "3.2.0"
 
 [lib]
 crate-type = ["cdylib", "lib"]
-
-[workspace]

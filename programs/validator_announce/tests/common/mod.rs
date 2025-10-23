@@ -32,7 +32,7 @@ impl TestContext {
 }
 
 pub static CTX: Lazy<TestContext> = Lazy::new(|| {
-    const BPF_LOADER_PATH: &str = "../validator_announce/target/sbpf-solana-solana/release/hyperlane_arch_validator_announce.so";
+    const BPF_LOADER_PATH: &str = "../target/sbpf-solana-solana/release/hyperlane_arch_validator_announce.so";
 
     let config = Config::localnet();
     let client = ArchRpcClient::new(&config);

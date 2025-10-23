@@ -1,3 +1,4 @@
+programs/target
 programs/mailbox/target
 programs/validator_announce/target
 programs/hooks/merkle_tree_hook/target

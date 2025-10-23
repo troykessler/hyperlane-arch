@@ -13,5 +13,3 @@ hyperlane_arch_utils = { path="../../utils" }
 
 [lib]
 crate-type = ["cdylib", "lib"]
-
-[workspace]

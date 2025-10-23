@@ -1,21 +1,17 @@
 [package]
 name = "hyperlane_arch_mailbox"
-version = "0.1.0"
-edition = "2021"
+version = { workspace = true }
+edition = { workspace = true }
 
 [features]
-no-entrypoint = []
+no-entrypoint = ["arch_sdk", "once_cell"]
 
 [dependencies]
-arch_program = "=0.5.12"
-borsh = { version = "1.5.7", features = ["derive"] }
+arch_program = { workspace = true }
+borsh = { workspace = true }
 hyperlane_arch_utils = { path="../utils" }
-
-[dev-dependencies]
-arch_sdk = "=0.5.12"
-once_cell = "1.21.3"
+arch_sdk = { workspace = true, optional = true }
+once_cell = { workspace = true, optional = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]
-
-[workspace]
