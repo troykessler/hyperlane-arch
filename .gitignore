@@ -4,3 +4,4 @@ ts-client/node_modules
 ts-client/dist
 
 .idea
+.DS_STORE
