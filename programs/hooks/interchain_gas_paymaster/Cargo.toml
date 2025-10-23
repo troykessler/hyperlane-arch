@@ -1,19 +1,17 @@
 [package]
 name = "hyperlane_arch_interchain_gas_paymaster"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
 
 [features]
-no-entrypoint = []
+no-entrypoint = ["arch_sdk", "serial_test"]
 
 [dependencies]
-arch_program = "=0.5.12"
-borsh = { version = "1.5.7", features = ["derive"] }
+arch_program.workspace = true
+borsh.workspace = true
 hyperlane_arch_utils = { path="../../utils" }
-
-[dev-dependencies]
-arch_sdk = "=0.5.12"
-serial_test = "3.2.0"
+arch_sdk = { workspace = true, optional = true }
+serial_test = { workspace = true, optional = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]

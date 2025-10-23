@@ -1,14 +1,14 @@
 [package]
 name = "hyperlane_arch_merkle_root_multisig_ism"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
 
 [features]
 no-entrypoint = []
 
 [dependencies]
-arch_program = "0.5.12"
-borsh = { version = "1.5.7", features = ["derive"] }
+arch_program.workspace = true
+borsh.workspace = true
 hyperlane_arch_utils = { path="../../utils" }
 
 [lib]

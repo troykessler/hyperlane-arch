@@ -2,7 +2,13 @@
 members = [
     "utils",
     "mailbox",
-    "validator_announce"
+    "validator_announce",
+    "isms/noop_ism",
+    "isms/merkle_root_multisig_ism",
+    "isms/message_id_multisig_ism",
+    "isms/routing_ism",
+    "hooks/interchain_gas_paymaster",
+    "hooks/merkle_tree_hook"
 ]
 
 [workspace.package]
@@ -15,3 +21,4 @@ borsh = { version = "1.5.7", features = ["derive"] }
 arch_sdk = { version = "=0.5.12" }
 once_cell = { version = "1.21.3" }
 hex = {version = "0.4.3"}
+serial_test = {version = "3.2.0"}

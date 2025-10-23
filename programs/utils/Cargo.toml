@@ -3,6 +3,9 @@ name = "hyperlane_arch_utils"
 version.workspace = true
 edition.workspace = true
 
+[features]
+no-entrypoint = []
+
 [dependencies]
 arch_program.workspace = true
 borsh.workspace = true

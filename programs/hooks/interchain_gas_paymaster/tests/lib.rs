@@ -46,7 +46,7 @@ mod tests {
                 "Interchain Gas Paymaster Program".to_string(),
                 igp_program_keypair,
                 authority_keypair,
-                &"target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so".to_string(),
+                &"../../target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so".to_string(),
             )
             .unwrap();
 
@@ -54,7 +54,7 @@ mod tests {
             .read_account_info(igp_program_pubkey)
             .expect("read account info should not fail");
 
-        let elf = fs::read("target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so")
+        let elf = fs::read("../../target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so")
             .expect("elf path should be available");
 
         assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
