@@ -13,7 +13,7 @@ run the following.
 
 ```bash
 cd programs
-cargo build-sbf
+cargo build-sbf --no-default-features
 ```
 
 The compiled programs can be found under `targets/sbpf-solana-solana/release/hyperlane_arch_**.so`
@@ -48,7 +48,7 @@ Run tests
 
 ```bash
 cd programs
-cargo test --features no-entrypoint -- --show-output
+cargo test -- --show-output
 ```
 
 Stop local network after testing

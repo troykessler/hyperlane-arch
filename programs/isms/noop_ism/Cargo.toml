@@ -5,6 +5,7 @@ edition = { workspace = true }
 
 [features]
 no-entrypoint = ["arch_sdk", "once_cell"]
+default = ["no-entrypoint"]
 
 [dependencies]
 arch_program = { workspace = true }
