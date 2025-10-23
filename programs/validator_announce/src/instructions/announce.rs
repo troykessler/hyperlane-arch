@@ -2,7 +2,7 @@ use arch_program::{account::AccountInfo, entrypoint::{ProgramResult}, msg, progr
 use arch_program::program::invoke;
 use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use crate::error::ValidatorAnnounceError;
 use crate::{announcement_pda_seeds, validator_storage_locations_pda_seeds};
 use hyperlane_arch_utils::eth::{announcement_digest, hash_concat, EthAddress, Secp256k1Signature};
@@ -72,7 +72,7 @@ pub fn announce(
 
     assert!(announcement_info.key.eq(&announcement_key));
 
-    if !Announcement::verify_account_uninitialized(announcement_info)? {
+    if is_pda_account_initialized(announcement_info)? {
         return Err(ProgramError::AccountAlreadyInitialized)
     }
 
@@ -100,31 +100,7 @@ pub fn announce(
     }
 
     // update or create validator storage locations account
-    if ValidatorStorageLocations::verify_account_uninitialized(validator_storage_locations_info)? {
-        let (validator_storage_locations_key, validator_storage_locations_bump) =
-            Pubkey::find_program_address(validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref()), program_id);
-
-        assert!(validator_storage_locations_info.key.eq(&validator_storage_locations_key));
-
-        let validator_storage_locations_account = ValidatorStorageLocationsAccount::from(ValidatorStorageLocations {
-            validator_announce_id: validator_announce.validator_announce_id,
-            validator_address: req.address,
-
-            storage_locations: vec![req.storage_location],
-            bump: validator_storage_locations_bump,
-        });
-
-        create_pda_account(
-            payer_info,
-            validator_storage_locations_account.size(),
-            program_id,
-            system_program_info,
-            validator_storage_locations_info,
-            validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref(), validator_storage_locations_bump),
-        )?;
-
-        validator_storage_locations_account.store(validator_storage_locations_info, false)?;
-    } else {
+    if is_pda_account_initialized(validator_storage_locations_info)? {
         let mut validator_storage_locations = ValidatorStorageLocations::verify_account_and_fetch_inner(program_id, validator_storage_locations_info)?;
         // since a storage account can only hold up to 10MiB of data a denial of service attack is possible
         // if a malicious actor announces storage locations until the storage account is full.
@@ -150,6 +126,30 @@ pub fn announce(
         msg!("Transfer result: {:?}", result);
 
         ValidatorStorageLocationsAccount::from(validator_storage_locations).store(validator_storage_locations_info, true)?;
+    } else {
+        let (validator_storage_locations_key, validator_storage_locations_bump) =
+            Pubkey::find_program_address(validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref()), program_id);
+
+        assert!(validator_storage_locations_info.key.eq(&validator_storage_locations_key));
+
+        let validator_storage_locations_account = ValidatorStorageLocationsAccount::from(ValidatorStorageLocations {
+            validator_announce_id: validator_announce.validator_announce_id,
+            validator_address: req.address,
+
+            storage_locations: vec![req.storage_location],
+            bump: validator_storage_locations_bump,
+        });
+
+        create_pda_account(
+            payer_info,
+            validator_storage_locations_account.size(),
+            program_id,
+            system_program_info,
+            validator_storage_locations_info,
+            validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref(), validator_storage_locations_bump),
+        )?;
+
+        validator_storage_locations_account.store(validator_storage_locations_info, false)?;
     }
 
     msg!("Validator announced");

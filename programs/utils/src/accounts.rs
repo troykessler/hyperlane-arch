@@ -183,3 +183,10 @@ pub fn close_pda_account<'a>(
     **pda_account.try_borrow_mut_lamports()? = 0;
     Ok(())
 }
+
+pub fn is_pda_account_initialized(pda_account: &AccountInfo) -> Result<bool, ProgramError> {
+    if pda_account.data_is_empty() && pda_account.owner == &Pubkey::system_program() {
+        return Ok(false);
+    }
+    Ok(true)
+}

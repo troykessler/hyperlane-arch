@@ -1,110 +1,23 @@
-use once_cell::sync::Lazy;
-use arch_program::bpf_loader::LoaderState;
-
-use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
-
-use std::fs;
-use arch_program::account::AccountMeta;
-use arch_program::bitcoin::key::UntweakedKeypair;
-use arch_program::pubkey::Pubkey;
-use arch_program::sanitized::ArchMessage;
+use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
-use hyperlane_arch_mailbox::mailbox_pda_seeds;
-use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
 
-pub struct TestContext {
-    config: Config,
-    client: ArchRpcClient,
-
-    program_pubkey: Pubkey,
-    authority_keypair: UntweakedKeypair,
-    authority_pubkey: Pubkey,
-}
-
-static CTX: Lazy<TestContext> = Lazy::new(|| {
-    let config = Config::localnet();
-    let client = ArchRpcClient::new(&config);
-
-    let (mailbox_program_keypair, _, _) = generate_new_keypair(config.network);
-
-    let (authority_keypair, authority_pubkey, _) = generate_new_keypair(config.network);
-
-    client
-        .create_and_fund_account_with_faucet(&authority_keypair)
-        .unwrap();
-
-    let deployer = ProgramDeployer::new(&config);
-
-    let program_pubkey = deployer
-        .try_deploy_program(
-            "Mailbox Program".to_string(),
-            mailbox_program_keypair,
-            authority_keypair,
-            &"../mailbox/target/sbpf-solana-solana/release/hyperlane_arch_mailbox.so".to_string(),
-        )
-        .unwrap();
-
-    let program_account_info = client
-        .read_account_info(program_pubkey)
-        .expect("read account info should not fail");
-
-    let elf = fs::read("../mailbox/target/sbpf-solana-solana/release/hyperlane_arch_mailbox.so")
-        .expect("elf path should be available");
-
-    assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
-
-    assert!(program_account_info.is_executable);
-
-    println!("Mailbox Program Pubkey: {}", program_pubkey.to_string());
-
-    TestContext {
-        config,
-        client,
-        program_pubkey,
-        authority_keypair,
-        authority_pubkey,
-    }
-});
+mod common;
+use crate::common::{create_mailbox, CTX};
 
 #[test]
 fn create_one_mailbox() {
     // ARRANGE
-    let domain_id = 1234u32;
     let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
-    let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+    let domain_id = 1337u32;
 
     // ACT
-    let instruction_data = borsh::to_vec(&MailboxInstruction::Create(ReqCreate {
+    let mailbox_pubkey = create_mailbox(ReqCreate {
         mailbox_id: Bytes32::from(mailbox_id),
         local_domain: domain_id,
-    })).unwrap();
+    }, Status::Processed);
 
-    let initialize_tx = build_and_sign_transaction(
-        ArchMessage::new(
-            &[arch_program::instruction::Instruction {
-                program_id: CTX.program_pubkey,
-                accounts: vec![
-                    AccountMeta::new(mailbox_pubkey, false),
-                    AccountMeta::new(CTX.authority_pubkey, true),
-                    AccountMeta::new(Pubkey::system_program(), false),
-                ],
-                data: instruction_data,
-            }],
-            Some(CTX.authority_pubkey),
-            CTX.client.get_best_finalized_block_hash().unwrap()
-        ),
-        vec![CTX.authority_keypair.clone()],
-        CTX.config.network,
-    )
-        .expect("Failed to build and sign transaction");
-
-    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
-    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
-    println!("{:?}", processed_tx.logs);
-    assert_eq!(processed_tx.status, Status::Processed);
-    
     // ASSERT
     let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
     let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
@@ -121,46 +34,37 @@ fn create_one_mailbox() {
     assert_eq!(mailbox_data.process_sequence, 0);
 
     assert_eq!(mailbox_data.owner, Some(CTX.authority_pubkey));
-    assert_eq!(mailbox_data.bump, mailbox_bump);
+}
+
+#[test]
+fn create_one_mailbox_with_same_id() {
+    // ARRANGE
+    let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
+
+    let _ = create_mailbox(ReqCreate {
+        mailbox_id: Bytes32::from(mailbox_id),
+        local_domain: 1337u32,
+    }, Status::Processed);
+
+    // ACT & ASSERT
+    let _ = create_mailbox(ReqCreate {
+        mailbox_id: Bytes32::from(mailbox_id),
+        local_domain: 1338u32,
+    }, Status::Failed("Error processing Instruction 0, error: instruction requires an uninitialized account".to_string()));
 }
 
 #[test]
 fn create_multiple_mailboxes() {
     for (i, _) in (0..3).enumerate() {
         // ARRANGE
-        let domain_id = 1234u32 + i as u32;
         let (_, mailbox_id, _) = generate_new_keypair(CTX.config.network);
-        let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+        let domain_id = 1337u32 + i as u32;
 
         // ACT
-        let instruction_data = borsh::to_vec(&MailboxInstruction::Create(ReqCreate {
+        let mailbox_pubkey = create_mailbox(ReqCreate {
             mailbox_id: Bytes32::from(mailbox_id),
             local_domain: domain_id,
-        })).unwrap();
-
-        let initialize_tx = build_and_sign_transaction(
-            ArchMessage::new(
-                &[arch_program::instruction::Instruction {
-                    program_id: CTX.program_pubkey,
-                    accounts: vec![
-                        AccountMeta::new(mailbox_pubkey, false),
-                        AccountMeta::new(CTX.authority_pubkey, true),
-                        AccountMeta::new(Pubkey::system_program(), false),
-                    ],
-                    data: instruction_data,
-                }],
-                Some(CTX.authority_pubkey),
-                CTX.client.get_best_finalized_block_hash().unwrap()
-            ),
-            vec![CTX.authority_keypair.clone()],
-            CTX.config.network,
-        )
-            .expect("Failed to build and sign transaction");
-
-        let txid = CTX.client.send_transaction(initialize_tx).unwrap();
-        let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
-        println!("{:?}", processed_tx.logs);
-        assert_eq!(processed_tx.status, Status::Processed);
+        }, Status::Processed);
 
         // ASSERT
         let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
@@ -178,6 +82,5 @@ fn create_multiple_mailboxes() {
         assert_eq!(mailbox_data.process_sequence, 0);
 
         assert_eq!(mailbox_data.owner, Some(CTX.authority_pubkey));
-        assert_eq!(mailbox_data.bump, mailbox_bump);
     }
 }

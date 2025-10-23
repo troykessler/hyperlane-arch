@@ -5,11 +5,12 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::MailboxError;
 use crate::state::mailbox::{Mailbox, MailboxAccount};
 use crate::mailbox_pda_seeds;
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
@@ -51,6 +52,10 @@ pub fn create(
         Pubkey::find_program_address(mailbox_pda_seeds!(req.mailbox_id), program_id);
 
     assert!(mailbox_info.key.eq(&mailbox_key));
+
+    if is_pda_account_initialized(mailbox_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     let mailbox_account = MailboxAccount::from(Mailbox {
         mailbox_id: req.mailbox_id,

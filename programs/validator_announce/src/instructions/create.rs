@@ -10,7 +10,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::ValidatorAnnounceError;
 use crate::state::validator_announce::{ValidatorAnnounce, ValidatorAnnounceAccount};
 use crate::{validator_announce_pda_seeds};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.
@@ -55,7 +55,7 @@ pub fn create(
 
     assert!(validator_announce_info.key.eq(&validator_announce_key));
 
-    if !ValidatorAnnounce::verify_account_uninitialized(validator_announce_info)? {
+    if is_pda_account_initialized(validator_announce_info)? {
         return Err(ProgramError::AccountAlreadyInitialized)
     }
 
