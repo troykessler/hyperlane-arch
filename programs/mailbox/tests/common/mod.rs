@@ -5,11 +5,18 @@ use arch_program::bpf_loader::LoaderState;
 use arch_program::pubkey::Pubkey;
 use arch_program::sanitized::ArchMessage;
 use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
+use hyperlane_arch_utils::message::Bytes32;
 use once_cell::sync::Lazy;
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
+use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
 use hyperlane_arch_mailbox::mailbox_pda_seeds;
 use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
+
+pub fn generate_random_id() -> Bytes32 {
+    let (_, id, _) = generate_new_keypair(CTX.config.network);
+    Bytes32::from(id)
+}
 
 pub struct TestContext {
     pub config: Config,
@@ -104,4 +111,41 @@ pub fn create_mailbox(req: ReqCreate, assert_status: Status) -> Pubkey {
     }
 
     mailbox_pubkey
+}
+
+pub fn set_default_ism(mailbox_id: Bytes32, req: ReqSetDefaultIsm, assert_status: Status) {
+    let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&MailboxInstruction::SetDefaultIsm(req)).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(mailbox_pubkey, false),
+                    AccountMeta::new(CTX.authority_pubkey, true),
+                    AccountMeta::new(Pubkey::system_program(), false),
+                ],
+                data: instruction_data,
+            }],
+            Some(CTX.authority_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![CTX.authority_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("set_default_ism {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, assert_status);
+
+    if assert_status == Status::Processed {
+        let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
+        let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
+
+        assert_eq!(mailbox_data.bump, mailbox_bump);
+    }
 }
