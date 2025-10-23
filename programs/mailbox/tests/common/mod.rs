@@ -79,6 +79,40 @@ pub static CTX: Lazy<TestContext> = Lazy::new(|| {
     }
 });
 
+pub fn renounce_ownership(mailbox_id: Bytes32) {
+    let (mailbox_pubkey, _) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&OwnershipInstruction::RenounceOwnership(ReqRenounceOwnership {})).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(mailbox_pubkey, false),
+                    AccountMeta::new(CTX.authority_pubkey, true),
+                ],
+                data: instruction_data,
+            }],
+            Some(CTX.authority_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![CTX.authority_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("renounce ownership {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, Status::Processed);
+
+    let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
+    let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
+
+    assert_eq!(mailbox_data.owner, None);
+}
+
 pub fn create_mailbox(req: ReqCreate, assert_status: Status) -> Pubkey {
     let (mailbox_pubkey, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(req.mailbox_id), &CTX.program_pubkey);
 
@@ -227,38 +261,4 @@ pub fn set_required_hook(mailbox_id: Bytes32, req: ReqSetRequiredHook, assert_st
 
         assert_eq!(mailbox_data.bump, mailbox_bump);
     }
-}
-
-pub fn renounce_ownership(mailbox_id: Bytes32) {
-    let (mailbox_pubkey, _) = Pubkey::find_program_address(mailbox_pda_seeds!(mailbox_id), &CTX.program_pubkey);
-
-    let instruction_data = borsh::to_vec(&OwnershipInstruction::RenounceOwnership(ReqRenounceOwnership {})).unwrap();
-
-    let initialize_tx = build_and_sign_transaction(
-        ArchMessage::new(
-            &[arch_program::instruction::Instruction {
-                program_id: CTX.program_pubkey,
-                accounts: vec![
-                    AccountMeta::new(mailbox_pubkey, false),
-                    AccountMeta::new(CTX.authority_pubkey, true),
-                ],
-                data: instruction_data,
-            }],
-            Some(CTX.authority_pubkey),
-            CTX.client.get_best_finalized_block_hash().unwrap()
-        ),
-        vec![CTX.authority_keypair.clone()],
-        CTX.config.network,
-    )
-        .expect("Failed to build and sign transaction");
-
-    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
-    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
-    println!("renounce ownership {:?}", processed_tx.logs);
-    assert_eq!(processed_tx.status, Status::Processed);
-
-    let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
-    let mailbox_data = MailboxAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
-
-    assert_eq!(mailbox_data.owner, None);
 }

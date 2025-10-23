@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [features]
-no-entrypoint = ["arch_sdk", "serial_test"]
+no-entrypoint = ["arch_sdk", "once_cell"]
 default = ["no-entrypoint"]
 
 [dependencies]
@@ -12,7 +12,7 @@ arch_program.workspace = true
 borsh.workspace = true
 hyperlane_arch_utils = { path="../../utils" }
 arch_sdk = { workspace = true, optional = true }
-serial_test = { workspace = true, optional = true }
+once_cell = { workspace = true, optional = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]

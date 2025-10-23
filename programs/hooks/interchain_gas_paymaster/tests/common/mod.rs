@@ -1,0 +1,187 @@
+use std::fs;
+use arch_program::account::{AccountMeta};
+use arch_program::bitcoin::key::UntweakedKeypair;
+use arch_program::bpf_loader::LoaderState;
+use arch_program::pubkey::Pubkey;
+use arch_program::sanitized::ArchMessage;
+use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, Config, ProgramDeployer, Status};
+use hyperlane_arch_utils::message::Bytes32;
+use once_cell::sync::Lazy;
+use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
+use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::ReqSetBeneficiary;
+use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
+use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::InterchainGasPaymasterAccount;
+use hyperlane_arch_utils::hook_pda_seeds;
+use hyperlane_arch_utils::ownership::{OwnershipInstruction, ReqRenounceOwnership};
+
+pub struct TestContext {
+    pub config: Config,
+    pub client: ArchRpcClient,
+
+    pub program_pubkey: Pubkey,
+    pub authority_keypair: UntweakedKeypair,
+    pub authority_pubkey: Pubkey,
+}
+
+impl TestContext {
+    pub fn generate_random_id(&self) -> Bytes32 {
+        let (_, id, _) = generate_new_keypair(self.config.network);
+        Bytes32::from(id)
+    }
+}
+
+pub static CTX: Lazy<TestContext> = Lazy::new(|| {
+    const BPF_LOADER_PATH: &str = "../../target/sbpf-solana-solana/release/hyperlane_arch_interchain_gas_paymaster.so";
+
+    let config = Config::localnet();
+    let client = ArchRpcClient::new(&config);
+
+    let (program_keypair, _, _) = generate_new_keypair(config.network);
+
+    let (authority_keypair, authority_pubkey, _) = generate_new_keypair(config.network);
+
+    client
+        .create_and_fund_account_with_faucet(&authority_keypair)
+        .unwrap();
+
+    let deployer = ProgramDeployer::new(&config);
+
+    let program_pubkey = deployer
+        .try_deploy_program(
+            "Program".to_string(),
+            program_keypair,
+            authority_keypair,
+            &BPF_LOADER_PATH.to_string(),
+        )
+        .unwrap();
+
+    let program_account_info = client
+        .read_account_info(program_pubkey)
+        .expect("read account info should not fail");
+
+    let elf = fs::read(BPF_LOADER_PATH)
+        .expect("elf path should be available");
+
+    assert_eq!(program_account_info.data[LoaderState::program_data_offset()..], elf);
+
+    assert!(program_account_info.is_executable);
+
+    println!("Program Pubkey: {}", program_pubkey.to_string());
+
+    TestContext {
+        config,
+        client,
+        program_pubkey,
+        authority_keypair,
+        authority_pubkey,
+    }
+});
+
+pub fn renounce_ownership(mailbox_id: Bytes32) {
+    let (mailbox_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&OwnershipInstruction::RenounceOwnership(ReqRenounceOwnership {})).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(mailbox_pubkey, false),
+                    AccountMeta::new(CTX.authority_pubkey, true),
+                ],
+                data: instruction_data,
+            }],
+            Some(CTX.authority_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![CTX.authority_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("renounce ownership {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, Status::Processed);
+
+    let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
+    let mailbox_data = InterchainGasPaymasterAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
+
+    assert_eq!(mailbox_data.owner, None);
+}
+
+pub fn create_interchain_gas_paymaster(req: ReqCreate, assert_status: Status) -> Pubkey {
+    let (interchain_gas_paymaster_pubkey, interchain_gas_paymaster_bump) = Pubkey::find_program_address(hook_pda_seeds!(req.hook_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Create(req)).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(interchain_gas_paymaster_pubkey, false),
+                    AccountMeta::new(CTX.authority_pubkey, true),
+                    AccountMeta::new(Pubkey::system_program(), false),
+                ],
+                data: instruction_data,
+            }],
+            Some(CTX.authority_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![CTX.authority_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("create {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, assert_status);
+
+    if assert_status == Status::Processed {
+        let interchain_gas_paymaster_info = CTX.client.read_account_info(interchain_gas_paymaster_pubkey).unwrap();
+        let interchain_gas_paymaster_data = InterchainGasPaymasterAccount::fetch(&mut interchain_gas_paymaster_info.data.as_slice()).unwrap().into_inner();
+
+        assert_eq!(interchain_gas_paymaster_data.bump, interchain_gas_paymaster_bump);
+    }
+
+    interchain_gas_paymaster_pubkey
+}
+
+pub fn set_beneficiary(hook_id: Bytes32, req: ReqSetBeneficiary, assert_status: Status) {
+    let (interchain_gas_paymaster_pubkey, interchain_gas_paymaster_bump) = Pubkey::find_program_address(hook_pda_seeds!(hook_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::SetBeneficiary(req)).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(interchain_gas_paymaster_pubkey, false),
+                    AccountMeta::new(CTX.authority_pubkey, true),
+                ],
+                data: instruction_data,
+            }],
+            Some(CTX.authority_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![CTX.authority_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("set_beneficiary {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, assert_status);
+
+    if assert_status == Status::Processed {
+        let interchain_gas_paymaster_info = CTX.client.read_account_info(interchain_gas_paymaster_pubkey).unwrap();
+        let interchain_gas_paymaster_data = InterchainGasPaymasterAccount::fetch(&mut interchain_gas_paymaster_info.data.as_slice()).unwrap().into_inner();
+
+        assert_eq!(interchain_gas_paymaster_data.bump, interchain_gas_paymaster_bump);
+    }
+}

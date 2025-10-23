@@ -44,11 +44,11 @@ Start local environment
 arch-cli orchestrate start
 ```
 
-Run tests
+Run tests (only runs integration tests)
 
 ```bash
 cd programs
-cargo test -- --show-output
+cargo test --test '*' -- --show-output
 ```
 
 Stop local network after testing
