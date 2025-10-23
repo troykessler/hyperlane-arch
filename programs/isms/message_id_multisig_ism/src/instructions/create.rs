@@ -5,9 +5,10 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MessageIdMultisigIsmError};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::eth::EthAddress;
 use hyperlane_arch_utils::ism_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
@@ -55,6 +56,10 @@ pub fn create(
         Pubkey::find_program_address(ism_pda_seeds!(req.ism_id), program_id);
 
     assert!(message_id_multisig_ism_info.key.eq(&message_id_multisig_ism_key));
+
+    if is_pda_account_initialized(message_id_multisig_ism_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     assert!(req.validators.len().ge(&req.threshold));
 

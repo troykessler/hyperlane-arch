@@ -118,14 +118,4 @@ impl DestinationGasConfig {
 
         Ok(*destination_gas_config)
     }
-
-    /// Verifies that the given account is still uninitialized.
-    pub fn verify_account_uninitialized(
-        destination_gas_config_account_info: &AccountInfo<'_>,
-    ) -> Result<bool, ProgramError> {
-        if destination_gas_config_account_info.data_is_empty() && destination_gas_config_account_info.owner == &Pubkey::system_program() {
-            return Ok(true);
-        }
-        Ok(false)
-    }
 }

@@ -5,10 +5,11 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{MerkleTreeHook, MerkleTreeHookAccount};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::types::HookTypes;
 use hyperlane_arch_utils::merkle::MerkleTree;
@@ -53,6 +54,10 @@ pub fn create(
         Pubkey::find_program_address(hook_pda_seeds!(req.merkle_tree_hook_id), program_id);
 
     assert!(merkle_tree_hook_info.key.eq(&merkle_tree_hook_key));
+
+    if is_pda_account_initialized(merkle_tree_hook_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
         merkle_tree_hook_id: req.merkle_tree_hook_id,

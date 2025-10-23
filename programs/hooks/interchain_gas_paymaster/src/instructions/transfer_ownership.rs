@@ -26,7 +26,7 @@ pub fn transfer_ownership(
     // Account 1: The owner account.
     let owner_info = next_account_info(account_iter)?;
 
-    interchain_gas_paymaster.transfer_ownership(owner_info, Some(req.new_owner))?;
+    interchain_gas_paymaster.transfer_ownership(owner_info, req.new_owner)?;
     InterchainGasPaymasterAccount::from(interchain_gas_paymaster).store(interchain_gas_paymaster_info, false)?;
 
     Ok(())

@@ -5,10 +5,11 @@ use arch_program::{
     program::{next_account_info},
     pubkey::Pubkey,
 };
+use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{InterchainGasPaymasterError};
 use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster, InterchainGasPaymasterAccount};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::hook_pda_seeds;
 use hyperlane_arch_utils::types::HookTypes;
 use hyperlane_arch_utils::message::Bytes32;
@@ -52,6 +53,10 @@ pub fn create(
         Pubkey::find_program_address(hook_pda_seeds!(req.hook_id), program_id);
 
     assert!(interchain_gas_paymaster_info.key.eq(&interchain_gas_paymaster_key));
+
+    if is_pda_account_initialized(interchain_gas_paymaster_info)? {
+        return Err(ProgramError::AccountAlreadyInitialized)
+    }
 
     let interchain_gas_paymaster_account = InterchainGasPaymasterAccount::from(InterchainGasPaymaster {
         hook_id: req.hook_id,

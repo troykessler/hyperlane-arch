@@ -7,7 +7,7 @@ use arch_program::{
 };
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::interchain_gas_paymaster::{InterchainGasPaymaster};
-use hyperlane_arch_utils::accounts::{create_pda_account, SizedData};
+use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
 use hyperlane_arch_utils::ownership::{AccessControl};
 use crate::destination_gas_config_pda_seeds;
 use crate::state::destination_gas_config::{DestinationGasConfig, DestinationGasConfigAccount, GasOracle};
@@ -65,7 +65,16 @@ pub fn set_destination_gas_configs(
 
         assert!(destination_gas_config_info.key.eq(&destination_gas_config_key));
 
-        if DestinationGasConfig::verify_account_uninitialized(destination_gas_config_info)? {
+        if is_pda_account_initialized(destination_gas_config_info)? {
+            let mut destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_info)?;
+
+            destination_gas_config.gas_oracle = GasOracle {
+                token_exchange_rate: config.gas_oracle.token_exchange_rate,
+                gas_price: config.gas_oracle.gas_price,
+            };
+            destination_gas_config.gas_overhead = config.gas_overhead;
+            DestinationGasConfigAccount::from(destination_gas_config).store(destination_gas_config_info, false)?;
+        } else {
             let destination_gas_config_account = DestinationGasConfigAccount::from(DestinationGasConfig {
                 domain_id,
                 hook_id: interchain_gas_paymaster.hook_id,
@@ -87,15 +96,6 @@ pub fn set_destination_gas_configs(
             )?;
 
             destination_gas_config_account.store(destination_gas_config_info, false)?;
-        } else {
-            let mut destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_info)?;
-
-            destination_gas_config.gas_oracle = GasOracle {
-                token_exchange_rate: config.gas_oracle.token_exchange_rate,
-                gas_price: config.gas_oracle.gas_price,
-            };
-            destination_gas_config.gas_overhead = config.gas_overhead;
-            DestinationGasConfigAccount::from(destination_gas_config).store(destination_gas_config_info, false)?;
         }
     }
 
