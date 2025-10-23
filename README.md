@@ -2,11 +2,23 @@
 
 ## Project Structure
 
-* program -> hyperlane contracts in ArchVM
-* deploy -> rust script to deploy hyperlane contracts
-* client -> typescript SDK to interact with deployed hyperlane contracts
+- programs -> hyperlane contracts in ArchVM(WIP)
+- client -> typescript SDK to interact with deployed hyperlane contracts (WIP)
 
-## Deploy and interact with contracts on local network
+## Build programs
+
+All programs are organized in a workspace, that means that all programs can be build
+and tested at once although they live in separate packages. To build all programs at once
+run the following.
+
+```bash
+cd programs
+cargo build-sbf
+```
+
+The compiled programs can be found under `targets/sbpf-solana-solana/release/hyperlane_arch_**.so`
+
+## Run tests
 
 Make sure to install prerequisites: https://book.arch.network/getting-started/quick-start.html#prerequisites
 
@@ -29,44 +41,23 @@ arch-cli config set-default-profile local
 Start local environment
 
 ```bash
-# Start local development environment
 arch-cli orchestrate start
-
-# Verify services are running
-arch-cli orchestrate validator-status
-arch-cli get-block-height
 ```
 
-Checkout and build contracts
+Run tests
 
 ```bash
-cd program
-cargo build-sbf
+cd programs
+cargo test --features no-entrypoint -- --show-output
 ```
 
-Deploy contracts
-
-```bash
-cd ../deploy
-cargo run
-```
-
-This script should yield a Program Account address, paste it in the `client/src/index.ts` file and run
-
-```bash
-cd ../client
-yarn install
-yarn build
-yarn node dist/index.js
-```
-
-Stop local network
+Stop local network after testing
 
 ```bash
 arch-cli orchestrate stop
 ```
 
-Reset local network
+Reset local network (optional)
 
 ```bash
 arch-cli orchestrate reset
