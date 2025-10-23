@@ -26,7 +26,7 @@ pub fn transfer_ownership(
     // Account 1: The owner account.
     let owner_info = next_account_info(account_iter)?;
 
-    routing_ism.transfer_ownership(owner_info, Some(req.new_owner))?;
+    routing_ism.transfer_ownership(owner_info, req.new_owner)?;
     RoutingIsmAccount::from(routing_ism).store(routing_ism_info, false)?;
 
     Ok(())
