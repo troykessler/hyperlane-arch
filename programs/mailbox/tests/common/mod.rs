@@ -12,9 +12,9 @@ use hyperlane_arch_mailbox::instructions::create::ReqCreate;
 use hyperlane_arch_mailbox::instructions::set_default_hook::ReqSetDefaultHook;
 use hyperlane_arch_mailbox::instructions::set_default_ism::ReqSetDefaultIsm;
 use hyperlane_arch_mailbox::instructions::set_required_hook::ReqSetRequiredHook;
-use hyperlane_arch_mailbox::mailbox_pda_seeds;
 use hyperlane_arch_mailbox::processor::MailboxInstruction;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
+use hyperlane_arch_utils::mailbox_pda_seeds;
 
 pub struct TestContext {
     pub config: Config,

@@ -55,8 +55,8 @@ fn create_one_merkle_tree_hook_with_same_id() {
 }
 
 #[test]
-fn create_multiple_merkle_tree_hookes() {
-    for (_, _) in (0..3).enumerate() {
+fn create_multiple_merkle_tree_hooks() {
+    for _ in 0..3 {
         // ARRANGE
         let merkle_tree_hook_id = CTX.generate_random_id();
         let mailbox_id = CTX.generate_random_id();

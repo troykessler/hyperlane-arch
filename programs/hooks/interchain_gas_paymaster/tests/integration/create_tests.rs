@@ -57,7 +57,7 @@ fn create_one_interchain_gas_paymaster_with_same_id() {
 
 #[test]
 fn create_multiple_interchain_gas_paymasters() {
-    for (_, _) in (0..3).enumerate() {
+    for _ in 0..3 {
         // ARRANGE
         let interchain_gas_paymaster_id = CTX.generate_random_id();
         let (_, beneficiary_pubkey, _) = generate_new_keypair(CTX.config.network);

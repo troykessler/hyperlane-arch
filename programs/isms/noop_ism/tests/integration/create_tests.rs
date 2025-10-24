@@ -47,7 +47,7 @@ fn create_one_noop_ism_with_same_id() {
 
 #[test]
 fn create_multiple_noop_isms() {
-    for (_, _) in (0..3).enumerate() {
+    for _ in 0..3 {
         // ARRANGE
         let noop_ism_id = CTX.generate_random_id();
 

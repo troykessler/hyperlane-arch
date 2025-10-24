@@ -9,8 +9,8 @@ use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::MailboxError;
 use crate::state::mailbox::{Mailbox, MailboxAccount};
-use crate::mailbox_pda_seeds;
 use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
+use hyperlane_arch_utils::mailbox_pda_seeds;
 use hyperlane_arch_utils::message::Bytes32;
 
 /// Instruction data for the Initialize instruction.

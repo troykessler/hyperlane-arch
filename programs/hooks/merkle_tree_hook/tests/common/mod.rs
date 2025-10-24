@@ -10,7 +10,7 @@ use once_cell::sync::Lazy;
 use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate;
 use hyperlane_arch_merkle_tree_hook::processor::MerkleTreeHookInstruction;
 use hyperlane_arch_merkle_tree_hook::state::merkle_tree_hook::MerkleTreeHookAccount;
-use hyperlane_arch_utils::hook_pda_seeds;
+use hyperlane_arch_utils::{hook_pda_seeds, mailbox_pda_seeds};
 use hyperlane_arch_utils::interfaces::{HookInstruction, ReqPostDispatch, ReqQuoteDispatch};
 
 pub fn hex_str_to_bytes32(hex_string: &str) -> Bytes32 {
@@ -122,6 +122,11 @@ pub fn create_merkle_tree_hook(req: ReqCreate, assert_status: Status) -> Pubkey 
 pub fn post_dispatch(hook_id: Bytes32, req: ReqPostDispatch, assert_status: Status) -> Pubkey {
     let (merkle_tree_hook_pubkey, merkle_tree_hook_bump) = Pubkey::find_program_address(hook_pda_seeds!(hook_id), &CTX.program_pubkey);
 
+    let merkle_tree_hook_info = CTX.client.read_account_info(merkle_tree_hook_pubkey).unwrap();
+    let merkle_tree_hook_data = MerkleTreeHookAccount::fetch(&mut merkle_tree_hook_info.data.as_slice()).unwrap().into_inner();
+    
+    let (mailbox_pubkey, _) = Pubkey::find_program_address(mailbox_pda_seeds!(merkle_tree_hook_data.mailbox_id), &CTX.program_pubkey);
+
     let instruction_data = borsh::to_vec(&HookInstruction::PostDispatch(req)).unwrap();
 
     let initialize_tx = build_and_sign_transaction(
@@ -131,6 +136,7 @@ pub fn post_dispatch(hook_id: Bytes32, req: ReqPostDispatch, assert_status: Stat
                 accounts: vec![
                     AccountMeta::new(merkle_tree_hook_pubkey, false),
                     AccountMeta::new(CTX.authority_pubkey, true),
+                    AccountMeta::new(mailbox_pubkey, false),
                 ],
                 data: instruction_data,
             }],

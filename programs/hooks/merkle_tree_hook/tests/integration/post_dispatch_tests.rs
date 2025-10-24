@@ -9,11 +9,15 @@ use crate::common::{create_merkle_tree_hook, hex_str_to_bytes32, post_dispatch, 
 
 /*
  * Test Methods:
- * - post_dispatch_different_messages
+ * - post_dispatch_different_messages [ignore]
+ * - post_dispatch_messages_from_invalid_caller
  */
 
 #[test]
+#[ignore]
 fn post_dispatch_different_messages() {
+    // TODO: move this test to mailbox since only the mailbox program can call this instruction successfully
+
     // ARRANGE
     let merkle_tree_hook_id = CTX.generate_random_id();
     let mailbox_id = CTX.generate_random_id();
@@ -56,4 +60,35 @@ fn post_dispatch_different_messages() {
         assert_eq!(merkle_tree_hook_data.mailbox_id, mailbox_id);
         assert_eq!(merkle_tree_hook_data.hook_type, HookTypes::MERKLETREE);
     }
+}
+
+#[test]
+fn post_dispatch_messages_from_invalid_caller() {
+    // ARRANGE
+    let merkle_tree_hook_id = CTX.generate_random_id();
+    let mailbox_id = CTX.generate_random_id();
+
+    let merkle_tree_hook_pubkey = create_merkle_tree_hook(ReqCreate {
+        merkle_tree_hook_id,
+        mailbox_id,
+    }, Status::Processed);
+
+    let message = HyperlaneMessage::new(0, 11, Bytes32::zero(), 22, Bytes32::zero(), Vec::from([0; 32]));
+
+    // ACT
+    post_dispatch(merkle_tree_hook_id, ReqPostDispatch {
+        message,
+        metadata: None,
+    }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3e9".to_string()));
+
+    // ASSERT
+    let merkle_tree_hook_info = CTX.client.read_account_info(merkle_tree_hook_pubkey).unwrap();
+    let merkle_tree_hook_data = MerkleTreeHookAccount::fetch(&mut merkle_tree_hook_info.data.as_slice()).unwrap().into_inner();
+
+    let empty_root = "27ae5ba08d7291c96c8cbddcc148bf48a6d68c7974b94356f53754ef6171d757".to_string();
+
+    assert_eq!(merkle_tree_hook_data.merkle_tree_hook_id, merkle_tree_hook_id);
+    assert_eq!(hex::encode(merkle_tree_hook_data.merkle_tree.root()), empty_root);
+    assert_eq!(merkle_tree_hook_data.mailbox_id, mailbox_id);
+    assert_eq!(merkle_tree_hook_data.hook_type, HookTypes::MERKLETREE);
 }
