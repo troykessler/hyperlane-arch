@@ -80,8 +80,8 @@ pub static CTX: Lazy<TestContext> = Lazy::new(|| {
     }
 });
 
-pub fn renounce_ownership(mailbox_id: Bytes32) {
-    let (mailbox_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(mailbox_id), &CTX.program_pubkey);
+pub fn renounce_ownership(interchain_gas_paymaster_id: Bytes32) {
+    let (interchain_gas_paymaster_pubkey, _) = Pubkey::find_program_address(hook_pda_seeds!(interchain_gas_paymaster_id), &CTX.program_pubkey);
 
     let instruction_data = borsh::to_vec(&OwnershipInstruction::RenounceOwnership(ReqRenounceOwnership {})).unwrap();
 
@@ -90,7 +90,7 @@ pub fn renounce_ownership(mailbox_id: Bytes32) {
             &[arch_program::instruction::Instruction {
                 program_id: CTX.program_pubkey,
                 accounts: vec![
-                    AccountMeta::new(mailbox_pubkey, false),
+                    AccountMeta::new(interchain_gas_paymaster_pubkey, false),
                     AccountMeta::new(CTX.authority_pubkey, true),
                 ],
                 data: instruction_data,
@@ -108,10 +108,10 @@ pub fn renounce_ownership(mailbox_id: Bytes32) {
     println!("renounce ownership {:?}", processed_tx.logs);
     assert_eq!(processed_tx.status, Status::Processed);
 
-    let mailbox_info = CTX.client.read_account_info(mailbox_pubkey).unwrap();
-    let mailbox_data = InterchainGasPaymasterAccount::fetch(&mut mailbox_info.data.as_slice()).unwrap().into_inner();
+    let interchain_gas_paymaster_info = CTX.client.read_account_info(interchain_gas_paymaster_pubkey).unwrap();
+    let interchain_gas_paymaster_data = InterchainGasPaymasterAccount::fetch(&mut interchain_gas_paymaster_info.data.as_slice()).unwrap().into_inner();
 
-    assert_eq!(mailbox_data.owner, None);
+    assert_eq!(interchain_gas_paymaster_data.owner, None);
 }
 
 pub fn create_interchain_gas_paymaster(req: ReqCreate, assert_status: Status) -> Pubkey {

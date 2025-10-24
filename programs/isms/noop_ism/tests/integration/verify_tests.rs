@@ -7,6 +7,12 @@ use hyperlane_arch_noop_ism::instructions::create::ReqCreate;
 
 use crate::common::{create_noop_ism, CTX};
 
+/*
+ * Test Methods:
+ * - verify_noop_ism_with_valid_message
+ * - verify_noop_ism_with_invalid_message
+ */
+
 #[test]
 fn verify_noop_ism_with_valid_message() {
     // ARRANGE

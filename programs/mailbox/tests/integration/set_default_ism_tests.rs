@@ -9,6 +9,15 @@ use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
 
 use crate::common::{create_mailbox, renounce_ownership, set_default_ism, CTX};
 
+/*
+ * Test Methods:
+ * - set_first_default_ism
+ * - overwrite_existing_default_ism
+ * - set_default_ism_with_invalid_owner
+ * - set_default_ism_on_invalid_mailbox
+ * - set_default_ism_with_ownership_renounced
+ */
+
 #[test]
 fn set_first_default_ism() {
     // ARRANGE

@@ -2,7 +2,15 @@ use arch_sdk::{Status};
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_validator_announce::instructions::create::ReqCreate;
 use hyperlane_arch_validator_announce::state::validator_announce::ValidatorAnnounceAccount;
+
 use crate::common::{create_validator_announce, CTX};
+
+/*
+ * Test Methods:
+ * - create_one_validator_announce
+ * - create_one_validator_announce_with_same_id
+ * - create_multiple_validator_announces
+ */
 
 #[test]
 fn create_one_validator_announce() {

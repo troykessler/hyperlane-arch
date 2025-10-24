@@ -5,6 +5,13 @@ use hyperlane_arch_noop_ism::state::noop_ism::{NoopIsmAccount};
 
 use crate::common::{create_noop_ism, CTX};
 
+/*
+ * Test Methods:
+ * - create_one_noop_ism
+ * - create_one_noop_ism_with_same_id
+ * - create_multiple_noop_isms
+ */
+
 #[test]
 fn create_one_noop_ism() {
     // ARRANGE
@@ -39,7 +46,7 @@ fn create_one_noop_ism_with_same_id() {
 }
 
 #[test]
-fn create_multiple_noop_ismes() {
+fn create_multiple_noop_isms() {
     for (_, _) in (0..3).enumerate() {
         // ARRANGE
         let noop_ism_id = CTX.generate_random_id();

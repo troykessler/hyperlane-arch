@@ -4,7 +4,14 @@ use arch_sdk::{build_and_sign_transaction, generate_new_keypair, Status};
 use hyperlane_arch_utils::ownership::{OwnershipInstruction, ReqRenounceOwnership};
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
+
 use crate::common::{create_mailbox, renounce_ownership, CTX};
+
+/*
+ * Test Methods:
+ * - renounce_ownership_from_valid_owner
+ * - renounce_ownership_from_invalid_owner
+ */
 
 #[test]
 fn renounce_ownership_from_valid_owner() {

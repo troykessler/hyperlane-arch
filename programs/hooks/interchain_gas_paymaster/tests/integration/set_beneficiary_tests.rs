@@ -5,7 +5,16 @@ use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::{ReqSetBeneficiary};
 use hyperlane_arch_interchain_gas_paymaster::processor::InterchainGasPaymasterInstruction;
 use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::InterchainGasPaymasterAccount;
+
 use crate::common::{create_interchain_gas_paymaster, renounce_ownership, set_beneficiary, CTX};
+
+/*
+ * Test Methods:
+ * - overwrite_existing_beneficiary
+ * - set_beneficiary_with_invalid_owner
+ * - set_beneficiary_on_invalid_interchain_gas_paymaster
+ * - set_beneficiary_with_ownership_renounced
+ */
 
 #[test]
 fn overwrite_existing_beneficiary() {

@@ -9,6 +9,15 @@ use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
 
 use crate::common::{create_mailbox, renounce_ownership, set_default_hook, CTX};
 
+/*
+ * Test Methods:
+ * - set_first_default_hook
+ * - overwrite_existing_default_hook
+ * - set_default_hook_with_invalid_owner
+ * - set_default_hook_on_invalid_mailbox
+ * - set_default_hook_with_ownership_renounced
+ */
+
 #[test]
 fn set_first_default_hook() {
     // ARRANGE

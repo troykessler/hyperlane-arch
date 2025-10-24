@@ -4,7 +4,15 @@ use arch_sdk::{build_and_sign_transaction, generate_new_keypair, Status};
 use hyperlane_arch_utils::ownership::{OwnershipInstruction, ReqTransferOwnership};
 use hyperlane_arch_mailbox::instructions::create::ReqCreate;
 use hyperlane_arch_mailbox::state::mailbox::MailboxAccount;
+
 use crate::common::{create_mailbox, renounce_ownership, CTX};
+
+/*
+ * Test Methods:
+ * - transfer_ownership_to_new_owner
+ * - transfer_ownership_from_invalid_owner
+ * - transfer_ownership_with_ownership_renounced
+ */
 
 #[test]
 fn transfer_ownership_to_new_owner() {

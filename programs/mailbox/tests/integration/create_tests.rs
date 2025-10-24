@@ -5,6 +5,13 @@ use hyperlane_arch_mailbox::state::mailbox::{MailboxAccount};
 
 use crate::common::{create_mailbox, CTX};
 
+/*
+ * Test Methods:
+ * - create_one_mailbox
+ * - create_one_mailbox_with_same_id
+ * - create_multiple_mailboxes
+ */
+
 #[test]
 fn create_one_mailbox() {
     // ARRANGE

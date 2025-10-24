@@ -2,7 +2,15 @@ use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{InterchainGasPaymasterAccount};
 use hyperlane_arch_utils::types::HookTypes;
+
 use crate::common::{create_interchain_gas_paymaster, CTX};
+
+/*
+ * Test Methods:
+ * - create_one_interchain_gas_paymaster
+ * - create_one_interchain_gas_paymaster_with_same_id
+ * - create_multiple_interchain_gas_paymasters
+ */
 
 #[test]
 fn create_one_interchain_gas_paymaster() {

@@ -5,7 +5,18 @@ use hyperlane_arch_validator_announce::instructions::announce::ReqAnnounce;
 use hyperlane_arch_validator_announce::instructions::create::ReqCreate;
 use hyperlane_arch_validator_announce::state::validator_announce::ValidatorAnnounceAccount;
 use hyperlane_arch_validator_announce::state::validator_storage_locations::ValidatorStorageLocationsAccount;
+
 use crate::common::{announce_validator, create_validator_announce, CTX};
+
+/*
+ * Test Methods:
+ * - announce_new_validator_with_valid_signature
+ * - announce_new_validator_twice_with_same_storage_location
+ * - announce_new_validator_twice_with_new_storage_location
+ * - announce_new_validator_with_invalid_address
+ * - announce_new_validator_with_invalid_storage_location
+ * - announce_new_validator_with_invalid_signature
+ */
 
 #[test]
 fn announce_new_validator_with_valid_signature() {
