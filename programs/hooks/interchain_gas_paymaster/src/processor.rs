@@ -22,6 +22,7 @@ pub enum InterchainGasPaymasterInstruction {
     Create(ReqCreate),
     SetBeneficiary(ReqSetBeneficiary),
     SetDestinationGasConfigs(ReqSetDestinationGasConfigs),
+    RemoveDestinationGasConfigs(ReqSetDestinationGasConfigs),
     PayForGas(ReqPayForGas),
     Claim(ReqClaim)
 }
@@ -38,6 +39,7 @@ pub fn process_instruction(
             InterchainGasPaymasterInstruction::Create(req) => create(program_id, accounts, req),
             InterchainGasPaymasterInstruction::SetBeneficiary(req) => set_beneficiary(program_id, accounts, req),
             InterchainGasPaymasterInstruction::SetDestinationGasConfigs(req) => set_destination_gas_configs(program_id, accounts, req),
+            InterchainGasPaymasterInstruction::RemoveDestinationGasConfigs(req) => set_destination_gas_configs(program_id, accounts, req),
             InterchainGasPaymasterInstruction::PayForGas(req) => pay_for_gas(program_id, accounts, req),
             InterchainGasPaymasterInstruction::Claim(req) => claim(program_id, accounts, req),
         }
