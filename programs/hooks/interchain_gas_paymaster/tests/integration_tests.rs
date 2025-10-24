@@ -13,3 +13,5 @@ mod transfer_ownership_tests;
 mod renounce_ownership_tests;
 #[path = "integration/pay_for_gas_tests.rs"]
 mod pay_for_gas_tests;
+#[path = "integration/claim_tests.rs"]
+mod claim_tests;

@@ -8,6 +8,7 @@ use arch_sdk::{build_and_sign_transaction, generate_new_keypair, ArchRpcClient, 
 use hyperlane_arch_utils::message::Bytes32;
 use once_cell::sync::Lazy;
 use hyperlane_arch_interchain_gas_paymaster::destination_gas_config_pda_seeds;
+use hyperlane_arch_interchain_gas_paymaster::instructions::claim::ReqClaim;
 use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::instructions::pay_for_gas::ReqPayForGas;
 use hyperlane_arch_interchain_gas_paymaster::instructions::set_beneficiary::ReqSetBeneficiary;
@@ -272,6 +273,42 @@ pub fn pay_for_gas(hook_id: Bytes32, req: ReqPayForGas, assert_status: Status) {
     let txid = CTX.client.send_transaction(initialize_tx).unwrap();
     let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
     println!("pay_for_gas {:?}", processed_tx.logs);
+    assert_eq!(processed_tx.status, assert_status);
+
+    if assert_status == Status::Processed {
+        let interchain_gas_paymaster_info = CTX.client.read_account_info(interchain_gas_paymaster_pubkey).unwrap();
+        let interchain_gas_paymaster_data = InterchainGasPaymasterAccount::fetch(&mut interchain_gas_paymaster_info.data.as_slice()).unwrap().into_inner();
+
+        assert_eq!(interchain_gas_paymaster_data.bump, interchain_gas_paymaster_bump);
+    }
+}
+
+pub fn claim(hook_id: Bytes32, beneficiary_keypair: UntweakedKeypair, beneficiary_pubkey: Pubkey, assert_status: Status) {
+    let (interchain_gas_paymaster_pubkey, interchain_gas_paymaster_bump) = Pubkey::find_program_address(hook_pda_seeds!(hook_id), &CTX.program_pubkey);
+
+    let instruction_data = borsh::to_vec(&InterchainGasPaymasterInstruction::Claim(ReqClaim {})).unwrap();
+
+    let initialize_tx = build_and_sign_transaction(
+        ArchMessage::new(
+            &[arch_program::instruction::Instruction {
+                program_id: CTX.program_pubkey,
+                accounts: vec![
+                    AccountMeta::new(interchain_gas_paymaster_pubkey, false),
+                    AccountMeta::new(beneficiary_pubkey, true),
+                ],
+                data: instruction_data,
+            }],
+            Some(beneficiary_pubkey),
+            CTX.client.get_best_finalized_block_hash().unwrap()
+        ),
+        vec![beneficiary_keypair.clone()],
+        CTX.config.network,
+    )
+        .expect("Failed to build and sign transaction");
+
+    let txid = CTX.client.send_transaction(initialize_tx).unwrap();
+    let processed_tx = CTX.client.wait_for_processed_transaction(&txid).unwrap();
+    println!("claim {:?}", processed_tx.logs);
     assert_eq!(processed_tx.status, assert_status);
 
     if assert_status == Status::Processed {
