@@ -10,6 +10,7 @@ default = ["no-entrypoint"]
 [dependencies]
 arch_program.workspace = true
 borsh.workspace = true
+spl-math.workspace = true
 hyperlane_arch_utils = { path="../../utils" }
 arch_sdk = { workspace = true, optional = true }
 once_cell = { workspace = true, optional = true }

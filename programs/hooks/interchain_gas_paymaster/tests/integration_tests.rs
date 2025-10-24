@@ -11,3 +11,5 @@ mod set_destination_gas_configs_tests;
 mod transfer_ownership_tests;
 #[path = "integration/renounce_ownership_tests.rs"]
 mod renounce_ownership_tests;
+#[path = "integration/pay_for_gas_tests.rs"]
+mod pay_for_gas_tests;

@@ -2,6 +2,7 @@ use arch_program::account::AccountInfo;
 use arch_program::program_error::ProgramError;
 use arch_program::pubkey::Pubkey;
 use borsh::{BorshDeserialize, BorshSerialize};
+use spl_math::uint::U256;
 use hyperlane_arch_utils::accounts::{AccountData, SizedData};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::state::interchain_gas_paymaster::EXCHANGE_RATE_SCALE;
@@ -46,14 +47,14 @@ pub trait IDestinationGasConfig {
 
 impl IDestinationGasConfig for DestinationGasConfig {
     fn quote_gas_payment(&self, gas_limit: u128) -> Result<u64, ProgramError> {
-        let destination_gas_cost = gas_limit * self.gas_oracle.gas_price;
-        let quote_lamports = destination_gas_cost * self.gas_oracle.token_exchange_rate / EXCHANGE_RATE_SCALE as u128;
+        let destination_gas_cost = U256::from(gas_limit) * U256::from(self.gas_oracle.gas_price);
+        let quote_lamports = destination_gas_cost * U256::from(self.gas_oracle.token_exchange_rate) / U256::from(EXCHANGE_RATE_SCALE);
 
-        if quote_lamports > u64::MAX as u128 {
+        if quote_lamports > U256::from(u64::MAX) {
             return Err(ProgramError::InvalidArgument);
         }
 
-        Ok(quote_lamports as u64)
+        Ok(quote_lamports.as_u64())
     }
 
     fn destination_gas_limit(&self, gas_limit: u128) -> Result<u128, ProgramError> {
