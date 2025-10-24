@@ -20,8 +20,8 @@ use hyperlane_arch_utils::message::Bytes32;
 pub struct ReqCreate {
     /// The id of the merkle tree hook
     pub merkle_tree_hook_id: Bytes32,
-    /// The parent mailbox program.
-    pub parent: Pubkey,
+    /// The parent mailbox id.
+    pub mailbox_id: Bytes32,
 }
 
 /// Creates a Merkle Tree Hook.
@@ -61,7 +61,7 @@ pub fn create(
 
     let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
         merkle_tree_hook_id: req.merkle_tree_hook_id,
-        parent: req.parent,
+        mailbox_id: req.mailbox_id,
         hook_type: HookTypes::MERKLETREE,
         merkle_tree: MerkleTree::default(),
         bump: merkle_tree_hook_bump,

@@ -1246,8 +1246,11 @@ name = "hyperlane_arch_merkle_tree_hook"
 version = "0.1.0"
 dependencies = [
  "arch_program",
+ "arch_sdk",
  "borsh 1.5.7",
+ "hex",
  "hyperlane_arch_utils",
+ "once_cell",
 ]
 
 [[package]]

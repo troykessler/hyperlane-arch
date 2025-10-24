@@ -18,8 +18,8 @@ pub struct MerkleTreeHook {
     pub merkle_tree: MerkleTree,
     /// The type of hook.
     pub hook_type: HookTypes,
-    /// The parent mailbox program.
-    pub parent: Pubkey,
+    /// The parent mailbox id.
+    pub mailbox_id: Bytes32,
     /// The bump seed of the merkle tree hook PDA.
     pub bump: u8,
 }

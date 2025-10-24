@@ -59,7 +59,7 @@ fn create_one_validator_announce_with_same_id() {
 
 #[test]
 fn create_multiple_validator_announces() {
-    for (i, _) in (0..3).enumerate() {
+    for i in 0..3 {
         // ARRANGE
         let validator_announce_id = CTX.generate_random_id();
         let mailbox_id = CTX.generate_random_id();

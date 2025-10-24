@@ -61,7 +61,7 @@ fn create_one_mailbox_with_same_id() {
 
 #[test]
 fn create_multiple_mailboxes() {
-    for (i, _) in (0..3).enumerate() {
+    for i in 0..3 {
         // ARRANGE
         let mailbox_id = CTX.generate_random_id();
         let domain_id = 1337u32 + i as u32;
