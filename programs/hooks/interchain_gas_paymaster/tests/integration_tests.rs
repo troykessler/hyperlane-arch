@@ -15,3 +15,5 @@ mod renounce_ownership_tests;
 mod pay_for_gas_tests;
 #[path = "integration/claim_tests.rs"]
 mod claim_tests;
+#[path = "integration/remove_destination_gas_configs_tests.rs"]
+mod remove_destination_gas_configs_tests;

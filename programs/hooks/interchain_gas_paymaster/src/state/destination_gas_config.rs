@@ -17,10 +17,10 @@ pub struct GasOracle {
 
 #[derive(BorshSerialize, BorshDeserialize, Debug, Clone, PartialEq, Default)]
 pub struct DestinationGasConfig {
-    /// The domain id of the destination gas config.
-    pub domain_id: u32,
     /// The id of the igp hook.
     pub hook_id: Bytes32,
+    /// The domain id of the destination gas config.
+    pub domain_id: u32,
 
     pub gas_oracle: GasOracle,
     pub gas_overhead: u128,
@@ -31,12 +31,12 @@ pub struct DestinationGasConfig {
 
 impl SizedData for DestinationGasConfig {
     fn size(&self) -> usize {
-        // 4 byte domain id
         // 32 byte igp id
+        // 4 byte domain id
         // 32 byte gas oracle
         // 16 byte gas overhead
         // 1 byte bump seed
-        4 + 32 + 32 + 16 + 1
+        32 + 4 + 32 + 16 + 1
     }
 }
 

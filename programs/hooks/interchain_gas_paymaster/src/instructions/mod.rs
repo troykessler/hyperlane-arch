@@ -7,3 +7,4 @@ pub mod pay_for_gas;
 pub mod claim;
 pub mod post_dispatch;
 pub mod quote_dispatch;
+pub mod remove_destination_gas_configs;
