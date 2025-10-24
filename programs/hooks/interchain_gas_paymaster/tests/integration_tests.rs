@@ -7,3 +7,7 @@ mod create_tests;
 mod set_beneficiary_tests;
 #[path = "integration/set_destination_gas_configs_tests.rs"]
 mod set_destination_gas_configs_tests;
+#[path = "integration/transfer_ownership_tests.rs"]
+mod transfer_ownership_tests;
+#[path = "integration/renounce_ownership_tests.rs"]
+mod renounce_ownership_tests;
