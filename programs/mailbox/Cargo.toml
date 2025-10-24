@@ -4,13 +4,14 @@ version = { workspace = true }
 edition = { workspace = true }
 
 [features]
-no-entrypoint = ["arch_sdk", "once_cell"]
+no-entrypoint = ["arch_sdk", "once_cell", "hyperlane_arch_merkle_tree_hook"]
 default = ["no-entrypoint"]
 
 [dependencies]
 arch_program = { workspace = true }
 borsh = { workspace = true }
 hyperlane_arch_utils = { path="../utils" }
+hyperlane_arch_merkle_tree_hook = { path="../hooks/merkle_tree_hook", optional = true }
 arch_sdk = { workspace = true, optional = true }
 once_cell = { workspace = true, optional = true }
 

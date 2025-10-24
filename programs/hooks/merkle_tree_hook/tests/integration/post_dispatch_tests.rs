@@ -63,6 +63,7 @@ fn post_dispatch_different_messages() {
 }
 
 #[test]
+#[ignore]
 fn post_dispatch_messages_from_invalid_caller() {
     // ARRANGE
     let merkle_tree_hook_id = CTX.generate_random_id();

@@ -13,3 +13,5 @@ mod set_required_hook_tests;
 mod transfer_ownership_tests;
 #[path = "integration/renounce_ownership_tests.rs"]
 mod renounce_ownership_tests;
+#[path = "integration/dispatch_tests.rs"]
+mod dispatch_tests;

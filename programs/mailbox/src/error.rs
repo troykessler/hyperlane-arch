@@ -19,6 +19,8 @@ pub enum MailboxError {
     InvalidDomain,
     /// Message version is invalid
     InvalidMessageVersion,
+    /// Required hook is not set
+    RequiredHookNotSet,
 }
 
 impl From<MailboxError> for ProgramError {
@@ -31,6 +33,7 @@ impl From<MailboxError> for ProgramError {
             MailboxError::InsufficientFees => 1005,
             MailboxError::InvalidDomain => 1006,
             MailboxError::InvalidMessageVersion => 1007,
+            MailboxError::RequiredHookNotSet => 1008,
         })
     }
 }
