@@ -10,7 +10,7 @@ use borsh::{BorshDeserialize, BorshSerialize};
 use crate::error::{MerkleTreeHookError};
 use crate::state::merkle_tree_hook::{MerkleTreeHook, MerkleTreeHookAccount};
 use hyperlane_arch_utils::accounts::{create_pda_account, is_pda_account_initialized, SizedData};
-use hyperlane_arch_utils::hook_pda_seeds;
+use hyperlane_arch_utils::{hook_pda_seeds, mailbox_pda_seeds};
 use hyperlane_arch_utils::types::HookTypes;
 use hyperlane_arch_utils::merkle::MerkleTree;
 use hyperlane_arch_utils::message::Bytes32;
@@ -22,6 +22,8 @@ pub struct ReqCreate {
     pub merkle_tree_hook_id: Bytes32,
     /// The parent mailbox id.
     pub mailbox_id: Bytes32,
+    /// The parent mailbox program id.
+    pub mailbox_program_id: Pubkey,
 }
 
 /// Creates a Merkle Tree Hook.
@@ -59,11 +61,17 @@ pub fn create(
         return Err(ProgramError::AccountAlreadyInitialized)
     }
 
+    let (_, mailbox_bump) = Pubkey::find_program_address(mailbox_pda_seeds!(req.mailbox_id), &req.mailbox_program_id);
+
     let merkle_tree_hook_account = MerkleTreeHookAccount::from(MerkleTreeHook {
         merkle_tree_hook_id: req.merkle_tree_hook_id,
-        mailbox_id: req.mailbox_id,
-        hook_type: HookTypes::MERKLETREE,
         merkle_tree: MerkleTree::default(),
+        hook_type: HookTypes::MERKLETREE,
+
+        mailbox_id: req.mailbox_id,
+        mailbox_bump,
+        mailbox_program_id: req.mailbox_program_id,
+
         bump: merkle_tree_hook_bump,
     });
 

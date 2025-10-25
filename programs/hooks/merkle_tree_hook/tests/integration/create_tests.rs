@@ -1,4 +1,4 @@
-use arch_sdk::{Status};
+use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate;
 use hyperlane_arch_merkle_tree_hook::state::merkle_tree_hook::{MerkleTreeHookAccount};
 use hyperlane_arch_utils::types::HookTypes;
@@ -17,11 +17,13 @@ fn create_one_merkle_tree_hook() {
     // ARRANGE
     let merkle_tree_hook_id = CTX.generate_random_id();
     let mailbox_id = CTX.generate_random_id();
+    let (_, mailbox_program_id, _) = generate_new_keypair(CTX.config.network);
 
     // ACT
     let merkle_tree_hook_pubkey = create_merkle_tree_hook(ReqCreate {
         merkle_tree_hook_id,
         mailbox_id,
+        mailbox_program_id,
     }, Status::Processed);
 
     // ASSERT
@@ -41,16 +43,19 @@ fn create_one_merkle_tree_hook_with_same_id() {
     // ARRANGE
     let merkle_tree_hook_id = CTX.generate_random_id();
     let mailbox_id = CTX.generate_random_id();
+    let (_, mailbox_program_id, _) = generate_new_keypair(CTX.config.network);
 
     let _ = create_merkle_tree_hook(ReqCreate {
         merkle_tree_hook_id,
         mailbox_id,
+        mailbox_program_id,
     }, Status::Processed);
 
     // ACT & ASSERT
     let _ = create_merkle_tree_hook(ReqCreate {
         merkle_tree_hook_id,
         mailbox_id,
+        mailbox_program_id,
     }, Status::Failed("Error processing Instruction 0, error: instruction requires an uninitialized account".to_string()));
 }
 
@@ -60,11 +65,13 @@ fn create_multiple_merkle_tree_hooks() {
         // ARRANGE
         let merkle_tree_hook_id = CTX.generate_random_id();
         let mailbox_id = CTX.generate_random_id();
+        let (_, mailbox_program_id, _) = generate_new_keypair(CTX.config.network);
 
         // ACT
         let merkle_tree_hook_pubkey = create_merkle_tree_hook(ReqCreate {
             merkle_tree_hook_id,
             mailbox_id,
+            mailbox_program_id,
         }, Status::Processed);
 
         // ASSERT

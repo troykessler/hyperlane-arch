@@ -18,8 +18,14 @@ pub struct MerkleTreeHook {
     pub merkle_tree: MerkleTree,
     /// The type of hook.
     pub hook_type: HookTypes,
+    
     /// The parent mailbox id.
     pub mailbox_id: Bytes32,
+    /// The parent mailbox bump seed.
+    pub mailbox_bump: u8,
+    /// The parent mailbox program id.
+    pub mailbox_program_id: Pubkey,
+    
     /// The bump seed of the merkle tree hook PDA.
     pub bump: u8,
 }
@@ -29,9 +35,13 @@ impl SizedData for MerkleTreeHook {
         // 32 byte merkle_tree_hook_id
         // (32 * 32) + 8 byte merkle tree
         // 8 byte hook type
-        // 32 byte parent
+        
+        // 32 byte parent mailbox id
+        // 1 byte parent mailbox bump seed
+        // 32 byte parent mailbox program id
+        
         // 1 byte bump seed
-        32 + 1024 + 8 + 8 + 32 + 1
+        32 + 1024 + 8 + 8 + 32 + 1 + 32 + 1
     }
 }
 

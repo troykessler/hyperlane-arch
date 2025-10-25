@@ -12,7 +12,7 @@ use arch_program::program::{invoke_signed};
 use arch_program::program_error::ProgramError;
 use borsh::{BorshDeserialize, BorshSerialize};
 use crate::state::mailbox::{Mailbox, MailboxAccount};
-use hyperlane_arch_utils::{hook_pda_seeds};
+use hyperlane_arch_utils::{hook_pda_seeds, mailbox_pda_seeds};
 use hyperlane_arch_utils::interfaces::{HookInstruction, ReqPostDispatch};
 use hyperlane_arch_utils::message::{Bytes32, HyperlaneMessage};
 use hyperlane_arch_utils::metadata::StandardHookMetadata;
@@ -125,12 +125,13 @@ pub fn dispatch(
                 accounts: vec![
                     AccountMeta::new(required_hook_info.key.clone(), false),
                     AccountMeta::new(payer_info.key.clone(), true),
+                    AccountMeta::new(mailbox_info.key.clone(), true),
                     AccountMeta::new(system_program_info.key.clone(), false),
                     AccountMeta::new(destination_gas_config_info.key.clone(), false),
                 ]
             },
-            &[required_hook_info.clone(), payer_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
-            &[hook_pda_seeds!(required_hook_id)]
+            &[required_hook_info.clone(), payer_info.clone(), mailbox_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
+            &[mailbox_pda_seeds!(mailbox.mailbox_id, mailbox.bump)]
         );
         msg!("required hook invoke result: {:?}", result);
     }
@@ -159,12 +160,13 @@ pub fn dispatch(
                 accounts: vec![
                     AccountMeta::new(default_hook_info.key.clone(), false),
                     AccountMeta::new(payer_info.key.clone(), true),
+                    AccountMeta::new(mailbox_info.key.clone(), true),
                     AccountMeta::new(system_program_info.key.clone(), false),
                     AccountMeta::new(destination_gas_config_info.key.clone(), false),
                 ]
             },
-            &[default_hook_info.clone(), payer_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
-            &[hook_pda_seeds!(default_hook_id)]
+            &[default_hook_info.clone(), payer_info.clone(), mailbox_info.clone(), system_program_info.clone(), destination_gas_config_info.clone()],
+            &[mailbox_pda_seeds!(mailbox.mailbox_id, mailbox.bump)]
         );
         msg!("default hook invoke result: {:?}", result);
     }

@@ -99,6 +99,7 @@ fn dispatch_with_no_default_hook_set() {
     let merkle_tree_hook_pubkey = create_merkle_tree_hook(ReqMerkleTreeHookCreate {
         merkle_tree_hook_id,
         mailbox_id,
+        mailbox_program_id: CTX.program_pubkey,
     }, Status::Processed);
 
     let _ = set_required_hook(mailbox_id, ReqSetRequiredHook {
