@@ -4,8 +4,7 @@ use arch_program::program::invoke;
 use borsh::{BorshDeserialize, BorshSerialize};
 use hyperlane_arch_utils::message::Bytes32;
 use crate::error::InterchainGasPaymasterError;
-use crate::state::destination_gas_config::{DestinationGasConfig, IDestinationGasConfig};
-use crate::state::interchain_gas_paymaster::{GasPaymentEvent, InterchainGasPaymaster, InterchainGasPaymasterAccount};
+use crate::state::interchain_gas_paymaster::{GasPaymentEvent, IDestinationGasConfig, InterchainGasPaymaster, InterchainGasPaymasterAccount};
 
 /// Instruction data for the set beneficiary instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -21,7 +20,6 @@ pub struct ReqPayForGas {
 /// 0. The interchain gas paymaster account.
 /// 1. The payer and owner account.
 /// 2. The system program account.
-/// 3. The destination gas config account.
 pub fn pay_for_gas(
     program_id: &Pubkey,
     accounts: &[AccountInfo],
@@ -39,10 +37,11 @@ pub fn pay_for_gas(
     // Account 2: The system account.
     let system_program_info = next_account_info(account_iter)?;
 
-    // Account 3: The destination gas config account.
-    let destination_gas_config_info = next_account_info(account_iter)?;
+    if !interchain_gas_paymaster.destination_gas_configs.contains_key(&req.destination_domain) {
+        return Err(InterchainGasPaymasterError::DomainIdNotFound.into());
+    }
 
-    let destination_gas_config = DestinationGasConfig::verify_account_and_fetch_inner(program_id, destination_gas_config_info)?;
+    let destination_gas_config = interchain_gas_paymaster.destination_gas_configs.get(&req.destination_domain).unwrap();
     let quote_lamports = destination_gas_config.quote_gas_payment(req.gas_limit)?;
 
     if **payer_info.try_borrow_lamports()? < quote_lamports {

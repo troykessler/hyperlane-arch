@@ -1,8 +1,8 @@
 use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::instructions::pay_for_gas::ReqPayForGas;
-use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqDestinationGasConfig, ReqGasOracle, ReqSetDestinationGasConfigs};
-use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{InterchainGasPaymasterAccount};
+use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqSetDestinationGasConfigs};
+use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{DestinationGasConfig, GasOracle, InterchainGasPaymasterAccount};
 
 use crate::common::{create_interchain_gas_paymaster, pay_for_gas, set_destination_gas_configs, CTX};
 
@@ -25,8 +25,8 @@ fn pay_for_gas_with_enough_funds() {
     }, Status::Processed);
 
     let domain_id = 1234u32;
-    let destination_gas_config = ReqDestinationGasConfig {
-        gas_oracle: ReqGasOracle {
+    let destination_gas_config = DestinationGasConfig {
+        gas_oracle: GasOracle {
             token_exchange_rate: 1,
             gas_price: 10_000_000_000u128,
         },
@@ -65,8 +65,8 @@ fn pay_for_gas_with_not_enough_funds() {
     }, Status::Processed);
 
     let domain_id = 1234u32;
-    let destination_gas_config = ReqDestinationGasConfig {
-        gas_oracle: ReqGasOracle {
+    let destination_gas_config = DestinationGasConfig {
+        gas_oracle: GasOracle {
             token_exchange_rate: 1,
             gas_price: 10_000_000_000u128,
         },
@@ -105,8 +105,8 @@ fn pay_for_gas_with_invalid_destination_domain() {
     }, Status::Processed);
 
     let domain_id = 1234u32;
-    let destination_gas_config = ReqDestinationGasConfig {
-        gas_oracle: ReqGasOracle {
+    let destination_gas_config = DestinationGasConfig {
+        gas_oracle: GasOracle {
             token_exchange_rate: 1,
             gas_price: 10_000_000_000u128,
         },
@@ -122,7 +122,7 @@ fn pay_for_gas_with_invalid_destination_domain() {
         message_id: Default::default(),
         destination_domain: domain_id + 1,
         gas_limit: 3,
-    }, Status::Failed("Error processing Instruction 0, error: invalid program argument".to_string()));
+    }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3ee".to_string()));
 
     // ASSERT
     let interchain_gas_paymaster_info = CTX.client.read_account_info(interchain_gas_paymaster_pubkey).unwrap();

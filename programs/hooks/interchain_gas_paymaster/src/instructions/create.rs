@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use arch_program::{
     account::AccountInfo,
     entrypoint::{ProgramResult},
@@ -63,6 +64,8 @@ pub fn create(
         beneficiary: req.beneficiary,
         hook_type: HookTypes::INTERCHAINGASPAYMASTER,
         balance: 0,
+        
+        destination_gas_configs: BTreeMap::new(),
 
         owner: Some(*payer_info.key),
         bump: interchain_gas_paymaster_bump,

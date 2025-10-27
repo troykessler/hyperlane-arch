@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{InterchainGasPaymasterAccount};
@@ -33,6 +34,8 @@ fn create_one_interchain_gas_paymaster() {
     assert_eq!(interchain_gas_paymaster_data.beneficiary, beneficiary_pubkey);
     assert_eq!(interchain_gas_paymaster_data.hook_type, HookTypes::INTERCHAINGASPAYMASTER);
     assert_eq!(interchain_gas_paymaster_data.balance, 0u64);
+
+    assert_eq!(interchain_gas_paymaster_data.destination_gas_configs, BTreeMap::new());
 
     assert_eq!(interchain_gas_paymaster_data.owner, Some(CTX.authority_pubkey));
 }
@@ -77,6 +80,8 @@ fn create_multiple_interchain_gas_paymasters() {
         assert_eq!(interchain_gas_paymaster_data.beneficiary, beneficiary_pubkey);
         assert_eq!(interchain_gas_paymaster_data.hook_type, HookTypes::INTERCHAINGASPAYMASTER);
         assert_eq!(interchain_gas_paymaster_data.balance, 0u64);
+
+        assert_eq!(interchain_gas_paymaster_data.destination_gas_configs, BTreeMap::new());
 
         assert_eq!(interchain_gas_paymaster_data.owner, Some(CTX.authority_pubkey));
     }

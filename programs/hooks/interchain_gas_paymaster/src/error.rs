@@ -15,6 +15,8 @@ pub enum InterchainGasPaymasterError {
     InvalidAccount,
     /// Insufficient gas payment provided
     InsufficientGasPayment,
+    /// Domain ID not found
+    DomainIdNotFound,
 }
 
 impl From<InterchainGasPaymasterError> for ProgramError {
@@ -25,6 +27,7 @@ impl From<InterchainGasPaymasterError> for ProgramError {
             InterchainGasPaymasterError::UninitializedAccount => 1003,
             InterchainGasPaymasterError::InvalidAccount => 1004,
             InterchainGasPaymasterError::InsufficientGasPayment => 1005,
+            InterchainGasPaymasterError::DomainIdNotFound => 1006,
         })
     }
 }

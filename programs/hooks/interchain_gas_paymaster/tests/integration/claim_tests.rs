@@ -1,8 +1,8 @@
 use arch_sdk::{generate_new_keypair, Status};
 use hyperlane_arch_interchain_gas_paymaster::instructions::create::ReqCreate;
 use hyperlane_arch_interchain_gas_paymaster::instructions::pay_for_gas::ReqPayForGas;
-use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqDestinationGasConfig, ReqGasOracle, ReqSetDestinationGasConfigs};
-use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{InterchainGasPaymasterAccount};
+use hyperlane_arch_interchain_gas_paymaster::instructions::set_destination_gas_configs::{ReqSetDestinationGasConfigs};
+use hyperlane_arch_interchain_gas_paymaster::state::interchain_gas_paymaster::{DestinationGasConfig, GasOracle, InterchainGasPaymasterAccount};
 
 use crate::common::{claim, create_interchain_gas_paymaster, pay_for_gas, set_destination_gas_configs, CTX};
 
@@ -52,8 +52,8 @@ fn claim_with_balance_on_the_interchain_gas_paymaster_account() {
     }, Status::Processed);
 
     let domain_id = 1234u32;
-    let destination_gas_config = ReqDestinationGasConfig {
-        gas_oracle: ReqGasOracle {
+    let destination_gas_config = DestinationGasConfig {
+        gas_oracle: GasOracle {
             token_exchange_rate: 1,
             gas_price: 10_000_000_000u128,
         },
@@ -95,8 +95,8 @@ fn claim_with_other_than_beneficiary_account() {
     }, Status::Processed);
 
     let domain_id = 1234u32;
-    let destination_gas_config = ReqDestinationGasConfig {
-        gas_oracle: ReqGasOracle {
+    let destination_gas_config = DestinationGasConfig {
+        gas_oracle: GasOracle {
             token_exchange_rate: 1,
             gas_price: 10_000_000_000u128,
         },
