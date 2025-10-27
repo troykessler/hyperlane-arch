@@ -1228,6 +1228,7 @@ dependencies = [
  "arch_program",
  "arch_sdk",
  "borsh 1.5.7",
+ "hex",
  "hyperlane_arch_merkle_tree_hook",
  "hyperlane_arch_utils",
  "once_cell",

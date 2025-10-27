@@ -19,6 +19,10 @@ use hyperlane_arch_merkle_tree_hook::state::merkle_tree_hook::MerkleTreeHookAcco
 use hyperlane_arch_merkle_tree_hook::instructions::create::ReqCreate as ReqMerkleTreeHookCreate;
 use hyperlane_arch_utils::{hook_pda_seeds, mailbox_pda_seeds};
 
+pub fn hex_str_to_bytes32(hex_string: &str) -> Bytes32 {
+    hex::decode(hex_string).unwrap().as_slice().into()
+}
+
 pub struct TestContext {
     pub config: Config,
     pub client: ArchRpcClient,

@@ -4,7 +4,7 @@ version = { workspace = true }
 edition = { workspace = true }
 
 [features]
-no-entrypoint = ["arch_sdk", "once_cell", "hyperlane_arch_merkle_tree_hook"]
+no-entrypoint = ["arch_sdk", "once_cell", "hex", "hyperlane_arch_merkle_tree_hook"]
 default = ["no-entrypoint"]
 
 [dependencies]
@@ -14,6 +14,7 @@ hyperlane_arch_utils = { path="../utils" }
 hyperlane_arch_merkle_tree_hook = { path="../hooks/merkle_tree_hook", optional = true }
 arch_sdk = { workspace = true, optional = true }
 once_cell = { workspace = true, optional = true }
+hex = { workspace = true, optional = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]
