@@ -43,7 +43,6 @@ pub fn post_dispatch(
     // Account 2: The mailbox account.
     let mailbox_info = next_account_info(account_iter)?;
 
-    // TODO: can we make the mailbox caller verification easier?
     let mailbox_key =
         Pubkey::create_program_address(mailbox_pda_seeds!(merkle_tree_hook.mailbox_id, merkle_tree_hook.mailbox_bump), &merkle_tree_hook.mailbox_program_id)?;
 
