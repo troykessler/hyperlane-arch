@@ -3,13 +3,15 @@ use arch_program::pubkey::Pubkey;
 use arch_program::hashing_functions::Hash;
 use arch_program::hashing_functions::keccak256;
 use borsh::{BorshDeserialize, BorshSerialize};
+use bytemuck::{Pod, Zeroable};
 
 pub const MESSAGE_VERSION: u8 = 3;
 
 /// A Stamped message that has been committed at some nonce
 pub type RawHyperlaneMessage = Vec<u8>;
 
-#[derive(BorshSerialize, BorshDeserialize, Clone, Eq, PartialEq, Hash, PartialOrd, Ord, Copy, Default, Debug)]
+#[repr(C)]
+#[derive(BorshSerialize, BorshDeserialize, Clone, Eq, PartialEq, Hash, PartialOrd, Ord, Copy, Default, Debug, Pod, Zeroable)]
 pub struct Bytes32(pub [u8; 32]);
 
 impl Bytes32 {
