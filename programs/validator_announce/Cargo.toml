@@ -4,7 +4,7 @@ version = { workspace = true }
 edition = { workspace = true }
 
 [features]
-no-entrypoint = ["arch_sdk", "once_cell", "hex"]
+no-entrypoint = ["arch_sdk", "once_cell", "hex", "secp256k1", "rand"]
 default = ["no-entrypoint"]
 
 [dependencies]
@@ -14,6 +14,8 @@ hyperlane_arch_utils = { path="../utils" }
 arch_sdk = { workspace = true, optional = true }
 once_cell = { workspace = true, optional = true }
 hex = { workspace = true, optional = true }
+secp256k1 = { workspace = true, optional = true }
+rand = { workspace = true, optional = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]

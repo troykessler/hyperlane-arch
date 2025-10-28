@@ -1,5 +1,8 @@
+use arch_program::hashing_functions::keccak256;
 use arch_sdk::{Status};
-use hyperlane_arch_utils::eth::EthAddress;
+use secp256k1::{Message, PublicKey, Secp256k1, SecretKey};
+use secp256k1::ecdsa::RecoverableSignature;
+use hyperlane_arch_utils::eth::{announcement_digest, EthAddress};
 use hyperlane_arch_utils::message::Bytes32;
 use hyperlane_arch_validator_announce::instructions::announce::ReqAnnounce;
 use hyperlane_arch_validator_announce::instructions::create::ReqCreate;
@@ -323,4 +326,60 @@ fn announce_new_validator_with_invalid_signature() {
         storage_location: storage_location.to_string(),
         signature: invalid_signature,
     }, Status::Failed("Error processing Instruction 0, error: custom program error: 0x3f0".to_string()));
+}
+
+#[test]
+fn announce_many_storage_locations() {
+    // ARRANGE
+    let validator_announce_id = CTX.generate_random_id();
+
+    // we hardcode the mailbox and domain id here to have the same announcement digest for every test run
+    let mailbox_id = Bytes32::from(hex::decode("3aa17cd8507688d009e9169b2b7837ea67d345937c96ab7eaa083004ee559122").unwrap().as_slice());
+    let domain_id = 1337u32;
+
+    let _ = create_validator_announce(ReqCreate {
+        validator_announce_id: Bytes32::from(validator_announce_id),
+        mailbox_id,
+        local_domain: domain_id,
+    }, Status::Processed);
+
+    let seed = 1u32;
+
+    let secp = Secp256k1::new();
+    let secret_key = SecretKey::from_slice(keccak256(seed.to_le_bytes().as_slice()).as_ref()).unwrap();
+
+    let public_key = PublicKey::from_secret_key(&secp, &secret_key);
+    let pubkey_serialized = public_key.serialize_uncompressed();
+
+    let address = EthAddress::from(keccak256(&pubkey_serialized[1..]));
+    let storage_location = "s3://test-storage-location";
+
+    let announcement_digest = announcement_digest(&storage_location, domain_id, mailbox_id);
+    let message = Message::from_slice(announcement_digest.0.as_slice()).unwrap();
+
+    let signature: RecoverableSignature = secp.sign_ecdsa_recoverable(&message, &secret_key);
+    let (rec_id, sig_bytes) = signature.serialize_compact();
+
+    let mut signature_65 = [0u8; 65];
+    signature_65[..64].copy_from_slice(&sig_bytes[..]);
+    signature_65[64] = rec_id.to_i32() as u8;
+
+    // ACT
+    let (validator_announce_pubkey, validator_storage_locations_pubkey) = announce_validator(validator_announce_id, ReqAnnounce {
+        address,
+        storage_location: storage_location.to_string(),
+        signature: signature_65.to_vec(),
+    }, Status::Processed);
+
+    // ASSERT
+    let validator_announce_info = CTX.client.read_account_info(validator_announce_pubkey).unwrap();
+    let validator_announce_data = ValidatorAnnounceAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
+
+    let validator_storage_locations_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
+    let validator_storage_locations_data = ValidatorStorageLocationsAccount::fetch(&mut validator_storage_locations_info.data.as_slice()).unwrap().into_inner();
+
+    assert_eq!(validator_storage_locations_data.validator_announce_id, validator_announce_data.validator_announce_id);
+    assert_eq!(validator_storage_locations_data.validator_address, address);
+    assert_eq!(validator_storage_locations_data.storage_locations.len(), 1);
+    assert_eq!(validator_storage_locations_data.storage_locations[0], storage_location);
 }
