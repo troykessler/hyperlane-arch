@@ -10,6 +10,7 @@ default = ["no-entrypoint"]
 [dependencies]
 arch_program.workspace = true
 borsh.workspace = true
+bytemuck = { workspace = true }
 
 [lib]
 crate-type = ["cdylib", "lib"]

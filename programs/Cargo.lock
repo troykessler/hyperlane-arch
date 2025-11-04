@@ -1301,6 +1301,7 @@ version = "0.1.0"
 dependencies = [
  "arch_program",
  "borsh 1.5.7",
+ "bytemuck",
 ]
 
 [[package]]
@@ -1310,6 +1311,7 @@ dependencies = [
  "arch_program",
  "arch_sdk",
  "borsh 1.5.7",
+ "bytemuck",
  "hex",
  "hyperlane_arch_utils",
  "once_cell",
