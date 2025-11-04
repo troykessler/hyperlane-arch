@@ -1,4 +1,3 @@
-use arch_program::program_error::ProgramError;
 use hyperlane_arch_utils::accounts::{SizedData};
 use bytemuck::{Pod, Zeroable};
 
@@ -22,34 +21,6 @@ pub struct ValidatorStorageLocations {
     pub p2: [u8; 28],
 
     pub storage_locations: [[u8; MAX_STORAGE_LOCATION_SIZE]; MAX_STORAGE_LOCATIONS],
-}
-
-impl ValidatorStorageLocations {
-    pub fn deserialize(input: &[u8]) -> Result<Self, ProgramError> {
-        if input.len() < size_of::<Self>() {
-            return Err(ProgramError::AccountDataTooSmall);
-        }
-        // Safety: byte slice length is checked and layout is repr(C)
-        let ptr = input.as_ptr() as *const ValidatorStorageLocations;
-        unsafe { Ok(*ptr) }
-    }
-
-    pub fn serialize(&self, output: &mut [u8]) -> Result<(), ProgramError> {
-        if output.len() < size_of::<Self>() {
-            return Err(ProgramError::AccountDataTooSmall);
-        }
-        // Safety: output slice len checked
-        let ptr = output.as_mut_ptr() as *mut ValidatorStorageLocations;
-        unsafe {
-            *ptr = *self;
-        }
-        Ok(())
-    }
-
-    pub fn add_storage_location(&mut self, storage_location: String) {
-        self.storage_locations[self.storage_locations_len as usize] = storage_location.as_bytes().try_into().unwrap();
-        self.storage_locations_len += 1;
-    }
 }
 
 impl SizedData for ValidatorStorageLocations {

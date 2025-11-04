@@ -65,6 +65,7 @@ fn announce_new_validator_with_valid_signature() {
     let validator_announce_data = ValidatorAnnounceAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
 
     let validator_storage_locations_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
+    println!("{:?}", validator_storage_locations_info.data.as_slice());
     // let validator_storage_locations_data = ValidatorStorageLocationsAccount::fetch(&mut validator_storage_locations_info.data.as_slice()).unwrap().into_inner();
     //
     // assert_eq!(validator_storage_locations_data.validator_announce_id, validator_announce_data.validator_announce_id);
@@ -374,6 +375,8 @@ fn announce_many_storage_locations() {
         let validator_announce_data = ValidatorAnnounceAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
 
         let validator_storage_locations_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
+        let storage_locations_length = u32::from_le_bytes(validator_storage_locations_info.data[96..100].try_into().unwrap());
+        println!("storage locations length: {}", storage_locations_length);
         // let validator_storage_locations_data = ValidatorStorageLocationsAccount::fetch(&mut validator_storage_locations_info.data.as_slice()).unwrap().into_inner();
         //
         // assert_eq!(validator_storage_locations_data.validator_announce_id, validator_announce_data.validator_announce_id);

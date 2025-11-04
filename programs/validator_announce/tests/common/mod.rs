@@ -153,7 +153,7 @@ pub fn announce_validator(validator_announce_id: Bytes32, req: ReqAnnounce, asse
     assert_eq!(processed_tx.status, assert_status);
 
     if assert_status == Status::Processed {
-        let validator_announce_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
+        // let validator_announce_info = CTX.client.read_account_info(validator_storage_locations_pubkey).unwrap();
         // let validator_announce_data = ValidatorStorageLocationsAccount::fetch(&mut validator_announce_info.data.as_slice()).unwrap().into_inner();
         //
         // assert_eq!(validator_announce_data.bump, validator_storage_locations_bump);
