@@ -8,6 +8,7 @@ use crate::{announcement_pda_seeds, validator_storage_locations_pda_seeds};
 use hyperlane_arch_utils::eth::{announcement_digest, hash_concat, EthAddress, Secp256k1Signature};
 use crate::state::announcement::{Announcement, AnnouncementAccount};
 use crate::state::validator_announce::ValidatorAnnounce;
+use crate::state::validator_storage_locations::ValidatorStorageLocations;
 
 /// Instruction data for the announce instruction.
 #[derive(BorshDeserialize, BorshSerialize, Debug, PartialEq)]
@@ -104,6 +105,10 @@ pub fn announce(
         return Err(ValidatorAnnounceError::InvalidSigner.into());
     }
 
+    let validator_storage_locations = ValidatorStorageLocations {
+        account_info: validator_storage_locations_info.clone()
+    };
+
     if !is_pda_account_initialized(validator_storage_locations_info)? {
         let (validator_storage_locations_key, validator_storage_locations_bump) =
             Pubkey::find_program_address(validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref()), program_id);
@@ -118,10 +123,8 @@ pub fn announce(
             validator_storage_locations_info,
             validator_storage_locations_pda_seeds!(validator_announce.validator_announce_id, req.address.as_ref(), validator_storage_locations_bump),
         )?;
-        
-        validator_storage_locations_info.data.borrow_mut()[0..32].copy_from_slice(validator_announce.validator_announce_id.as_ref());
-        validator_storage_locations_info.data.borrow_mut()[32..52].copy_from_slice(req.address.as_ref());
-        validator_storage_locations_info.data.borrow_mut()[64..65].copy_from_slice(&[validator_storage_locations_bump]);
+
+        validator_storage_locations.init(&validator_announce.validator_announce_id, &req.address, &validator_storage_locations_bump);
     }
 
     let storage_locations_length = u32::from_le_bytes(validator_storage_locations_info.data.borrow()[96..100].try_into().unwrap());
